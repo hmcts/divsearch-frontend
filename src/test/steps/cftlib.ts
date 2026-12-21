@@ -12,9 +12,9 @@ import { localFileName } from '../../main/modules/local-files';
 
 const { I } = inject();
 
-const citizenEmail = process.env.CFTLIB_CITIZEN_EMAIL || 'dasearch-citizen@example.com';
+const citizenEmail = process.env.CFTLIB_CITIZEN_EMAIL || 'divsearch-citizen@example.com';
 const citizenPassword = 'password';
-const otherCitizenEmail = process.env.CFTLIB_SECOND_CITIZEN_EMAIL || 'dasearch-other-citizen@example.com';
+const otherCitizenEmail = process.env.CFTLIB_SECOND_CITIZEN_EMAIL || 'divsearch-other-citizen@example.com';
 const frontendCookie = 'divsearch.journey';
 const samples = {
   'final order': { reference: '1738-6691-1718-6360', source: 'CCD_NFD', filename: 'sample-final-order.pdf' },
@@ -182,7 +182,7 @@ async function verifyCompletedInCcd(services: LocalServices, user: SessionUser, 
       client_id: 'cftlib',
       client_secret: 'cftlib',
       scope: 'openid profile roles',
-      username: 'dasearch-workflow@example.com',
+      username: 'divsearch-workflow@example.com',
       password: 'password',
     }),
     redirect: 'error',

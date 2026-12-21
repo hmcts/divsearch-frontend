@@ -1,6 +1,5 @@
 nodejs:
   applicationPort: 3100
-  aadIdentityName: nfdiv
   ingressHost: divsearch-frontend.{{ .Values.global.environment }}.platform.hmcts.net
   image: 'hmctsprod.azurecr.io/divsearch/frontend:latest'
   keyVaults:

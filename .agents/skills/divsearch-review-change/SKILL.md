@@ -1,5 +1,5 @@
 ---
-name: dasearch-review-change
+name: divsearch-review-change
 description: Independently review substantive DA Search frontend changes before handoff. Use for changes to behaviour, journey rules, test coverage or expectations, and runtime configuration that affects the service.
 ---
 
