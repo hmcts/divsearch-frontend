@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js `26.15.0` from [.nvmrc](../.nvmrc). The app supports Node.js `>=26.12.1 <27` because of the Application Insights runtime requirement.
+- Node.js `26.15.1` from [.nvmrc](../.nvmrc). The app supports Node.js `>=26.12.1 <27` because of the Application Insights runtime requirement.
 - Corepack `0.37.0` installed separately and enabled. [package.json](../package.json) and [.yarnrc.yml](../.yarnrc.yml) select Yarn `4.19.0`.
 - OpenSSL for the development HTTPS certificate. Use Docker and Compose V2 for the container option.
 
