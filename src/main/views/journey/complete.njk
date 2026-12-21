@@ -1,0 +1,14 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+
+{% block screenContent %}
+  {% set referenceHtml %}
+    {{ content.reference }}<br><strong>{{ draftReference }}</strong>
+  {% endset %}
+  {{ govukPanel({ titleText: content.title, html: referenceHtml }) }}
+  <h2 class="govuk-heading-m">{{ content.whatHappensNext }}</h2>
+  <p class="govuk-body">{{ content.beforeEmail }}<strong>{{ email }}</strong>{{ content.afterEmail }}</p>
+  <p class="govuk-body">{{ content.downloadReady }}</p>
+  {{ govukButton({ text: content.continueToDownload, href: "/download" }) }}
+{% endblock %}

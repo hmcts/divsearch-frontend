@@ -1,0 +1,30 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "macros/csrf.njk" import csrfProtection %}
+
+{% block screenContent %}
+  <span class="govuk-caption-l">{{ common.payment.caption }}</span>
+  <h1 class="govuk-heading-l">{{ content.title }}</h1>
+  {% if completionPending %}
+    <p class="govuk-body">{{ content.completionUnconfirmed }}</p>
+  {% endif %}
+  {{ govukSummaryList({
+    rows: [
+      { key: { text: common.payment.total }, value: { text: common.payment.amount } },
+      { key: { text: content.card }, value: { text: content.sampleCard } }
+    ]
+  }) }}
+  <form method="post">
+    {{ csrfProtection(csrfToken) }}
+    <input type="hidden" name="caseReference" value="{{ draftReference }}">
+    <div class="govuk-button-group">
+      {% if completionPending %}
+        {{ govukButton({ text: content.tryAgain, name: "outcome", value: "success" }) }}
+      {% else %}
+        {{ govukButton({ text: content.simulateSuccess, name: "outcome", value: "success" }) }}
+        {{ govukButton({ text: content.simulateDecline, classes: "govuk-button--secondary", name: "outcome", value: "declined" }) }}
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

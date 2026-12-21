@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "jest",
+  "testRunnerNodeArgs": ["--experimental-vm-modules"],
+  "coverageAnalysis": "perTest",
+  "concurrency": 2,
+  "checkers": ["typescript"],
+  "tsconfigFile": "tsconfig.json",
+  "disableTypeChecks": "**/*.ts",
+  "tempDirName": "reports/mutation/tmp",
+  "cleanTempDir": "always",
+  "jest": {
+    "projectType": "custom",
+    "configFile": "jest.config.js",
+    "enableFindRelatedTests": false
+  },
+  "mutate": ["src/main/**/*.ts", "!src/main/**/*.d.ts"],
+  "ignorePatterns": [
+    "/.divsearch-store",
+    "/.env*",
+    "/.yarn",
+    "/coverage",
+    "/functional-output",
+    "/reports",
+    "/smoke-output",
+    "/src/main/resources/localhost-ssl",
+    "/src/main/views/govuk"
+  ],
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/html/report.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "break": 90
+  }
+}

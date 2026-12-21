@@ -1,0 +1,14 @@
+@use 'pkg:govuk-frontend' as govuk;
+
+.divsearch-account-navigation .govuk-service-navigation__list {
+  justify-content: flex-end;
+}
+
+.divsearch-sign-out {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: govuk.govuk-functional-colour(link);
+  background: transparent;
+  cursor: pointer;
+}

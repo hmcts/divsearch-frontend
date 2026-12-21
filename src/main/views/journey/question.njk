@@ -1,0 +1,24 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "macros/csrf.njk" import csrfProtection %}
+
+{% block screenContent %}
+  <form method="post" novalidate>
+    {{ csrfProtection(csrfToken) }}
+    {{ govukRadios({
+      idPrefix: "answer",
+      name: "answer",
+      fieldset: {
+        legend: { text: content.title, isPageHeading: true, classes: "govuk-fieldset__legend--l" }
+      },
+      hint: { text: content.hint } if content.hint else null,
+      errorMessage: { text: errors.answer } if errors.answer else null,
+      items: [
+        { value: "yes", text: common.yes, checked: answer == "yes" },
+        { value: "no", text: common.no, checked: answer == "no" }
+      ]
+    }) }}
+    {{ govukButton({ text: common.continue }) }}
+  </form>
+{% endblock %}

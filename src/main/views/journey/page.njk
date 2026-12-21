@@ -1,0 +1,58 @@
+{% extends "template.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/phase-banner/macro.njk" import govukPhaseBanner %}
+{% from "govuk/components/service-navigation/macro.njk" import govukServiceNavigation %}
+{% from "macros/csrf.njk" import csrfProtection %}
+
+{% set serviceName = common.serviceName %}
+{% set serviceUrl = "/" %}
+
+{% block pageTitle %}{% if errorList.length %}{{ common.errorTitlePrefix }}{% endif %}{{ content.title }}{{ common.titleSuffix }}{% endblock %}
+
+{% block govukServiceNavigation %}
+  {% if signedIn %}
+    {% set signOutItem %}
+      <li class="govuk-service-navigation__item">
+        <form method="post" action="/logout">
+          {{ csrfProtection(csrfToken) }}
+          <button type="submit" class="govuk-service-navigation__link divsearch-sign-out">{{ common.signOut }}</button>
+        </form>
+      </li>
+    {% endset %}
+  {% endif %}
+  {{ govukServiceNavigation({
+    serviceName: serviceName,
+    serviceUrl: serviceUrl,
+    navigationClasses: "divsearch-account-navigation",
+    slots: { navigationEnd: signOutItem }
+  }) }}
+{% endblock %}
+
+{% block headerEnd %}
+  {% set phaseBannerHtml %}
+    {{ common.phase.beforeLink }}<a class="govuk-link" href="{{ common.phase.linkUrl }}" rel="noreferrer">{{ common.phase.linkText }}</a>{{ common.phase.afterLink }}
+  {% endset %}
+  <div class="govuk-width-container">
+    {{ govukPhaseBanner({ tag: { text: common.phase.label }, html: phaseBannerHtml }) }}
+  </div>
+{% endblock %}
+
+{% block containerStart %}
+  {% if back %}
+    <nav aria-label="{{ common.back }}">
+      {{ govukBackLink({ href: back, text: common.back }) }}
+    </nav>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorList.length %}
+        {{ govukErrorSummary({ titleText: common.errorSummaryTitle, errorList: errorList }) }}
+      {% endif %}
+      {% block screenContent %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

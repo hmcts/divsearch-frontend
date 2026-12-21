@@ -1,0 +1,39 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "macros/csrf.njk" import csrfProtection %}
+
+{% block screenContent %}
+  {% if workflowUnavailable %}
+    {{ govukNotificationBanner({ titleText: content.unavailableTitle, text: content.workflowUnavailable }) }}
+  {% elif searchRecordingRejected %}
+    {{ govukNotificationBanner({ titleText: content.unavailableTitle, text: content.searchRecordingRejected }) }}
+  {% elif lookupError %}
+    {{ govukNotificationBanner({ titleText: content.unavailableTitle, text: content.lookupError }) }}
+  {% endif %}
+  {% if pendingSearch %}
+    <h1 class="govuk-heading-l">{{ content.unavailableTitle }}</h1>
+    <p class="govuk-body">{{ content.searchUnconfirmed }}</p>
+    <form method="post">
+      {{ csrfProtection(csrfToken) }}
+      {{ govukButton({ text: content.retrySearch, name: "retrySearch", value: pendingSearch }) }}
+    </form>
+  {% else %}
+    <form method="post" novalidate>
+      {{ csrfProtection(csrfToken) }}
+      {{ govukInput({
+        id: "reference",
+        name: "reference",
+        label: { text: content.title, isPageHeading: true, classes: "govuk-label--l" },
+        hint: { text: content.hint },
+        classes: "govuk-input--width-20",
+        spellcheck: false,
+        attributes: { maxlength: "64" },
+        value: reference,
+        errorMessage: { text: errors.reference } if errors.reference else null
+      }) }}
+      {{ govukButton({ text: content.findCase }) }}
+    </form>
+  {% endif %}
+{% endblock %}

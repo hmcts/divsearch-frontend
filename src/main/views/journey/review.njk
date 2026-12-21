@@ -1,0 +1,28 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% from "macros/csrf.njk" import csrfProtection %}
+
+{% block screenContent %}
+  <h1 class="govuk-heading-l">{{ content.title }}</h1>
+  {% if not readOnly %}
+    <p class="govuk-body">{{ content.matchExplanation }}</p>
+  {% endif %}
+  <h2 class="govuk-heading-m">{{ common.caseDetails }}</h2>
+  {{ govukSummaryList({ rows: caseRows }) }}
+  <h2 class="govuk-heading-m">{{ content.yourDetails }}</h2>
+  {{ govukSummaryList({ rows: contactRows }) }}
+  {% if readOnly %}
+    <p class="govuk-body"><a class="govuk-link" href="/payment-initial-page">{{ content.returnToPayment }}</a></p>
+  {% else %}
+    <form method="post">
+      {{ csrfProtection(csrfToken) }}
+      <input type="hidden" name="searchId" value="{{ searchId }}">
+      <div class="govuk-button-group">
+        {{ govukButton({ text: content.continueAndPay }) }}
+        <a class="govuk-link" href="/case-reference">{{ content.searchAgain }}</a>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

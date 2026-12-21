@@ -1,0 +1,20 @@
+{% extends "govuk/template.njk" %}
+
+{% block pageTitle %}{{ pageTitle }} – GOV.UK{% endblock %}
+
+{% block head %}
+  {% if ENV == "development" %}
+    <link href="/main-dev.css" rel="stylesheet">
+  {% else %}
+    {% include "webpack/css.njk" %}
+  {% endif %}
+{% endblock %}
+
+{% block bodyEnd %}
+  {# Run JavaScript at end of the <body>, to avoid blocking the initial render. #}
+  {% if ENV == "development" %}
+    <script src="/main-dev.js"></script>
+  {% else %}
+    {% include "webpack/js.njk" %}
+  {% endif %}
+{% endblock %}

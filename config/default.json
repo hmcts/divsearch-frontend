@@ -1,0 +1,34 @@
+{
+  "useCSRFProtection": true,
+  "localDevelopment": true,
+  "publicUrl": "http://localhost:3100",
+  "session": {
+    "secret": "local-divsearch-development-session-secret",
+    "localStorePath": ".divsearch-store",
+    "redisUrl": "",
+    "redisPassword": ""
+  },
+  "idam": {
+    "issuer": "http://localhost:5062/o",
+    "browserBaseUrl": "",
+    "clientId": "cftlib",
+    "clientSecret": "cftlib"
+  },
+  "caseApiUrl": "http://localhost:4013",
+  "s2s": {
+    "url": "http://localhost:8489",
+    "microservice": "divsearch_frontend",
+    "secret": ""
+  },
+  "appInsights": {
+    "connectionString": false
+  },
+  "security": {
+    "referrerPolicy": "same-origin",
+    "hsts": {
+      "maxAge": 31536000,
+      "includeSubDomains": true,
+      "preload": true
+    }
+  }
+}

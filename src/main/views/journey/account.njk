@@ -1,0 +1,14 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block screenContent %}
+  <h1 class="govuk-heading-l">{{ content.title }}</h1>
+  <p class="govuk-body">{{ content.introduction }}</p>
+  <p class="govuk-body">{{ content.examples }}</p>
+  <ul class="govuk-list govuk-list--bullet">
+    {% for service in content.services %}
+      <li>{{ service }}</li>
+    {% endfor %}
+  </ul>
+  {{ govukButton({ text: content.signIn, href: "/login" }) }}
+{% endblock %}

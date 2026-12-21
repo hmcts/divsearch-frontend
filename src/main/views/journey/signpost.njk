@@ -1,0 +1,10 @@
+{% extends "journey/page.njk" %}
+
+{% block screenContent %}
+  <h1 class="govuk-heading-l">{{ content.title }}</h1>
+  <p class="govuk-body">{{ content.introduction }}</p>
+  <ul class="govuk-list">
+    <li><a class="govuk-link" href="https://www.gov.uk/copy-decree-absolute-final-order/check-which-court">{{ content.checkCourt }}</a></li>
+    <li><a class="govuk-link" href="https://www.gov.uk/copy-decree-absolute-final-order/do-not-know-which-court">{{ content.unknownCourt }}</a></li>
+  </ul>
+{% endblock %}

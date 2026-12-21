@@ -1,0 +1,14 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: divsearch-frontend
+  description: Citizen frontend for requesting a copy of a divorce final order or decree absolute
+  annotations:
+    jenkins.io/job-full-name: cft:HMCTS_d_to_i/divsearch-frontend
+    github.com/project-slug: hmcts/divsearch-frontend
+  tags:
+    - nodejs
+spec:
+  type: service
+  lifecycle: production
+  owner: dcd_divorce

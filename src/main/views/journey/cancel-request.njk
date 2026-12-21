@@ -1,0 +1,18 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "macros/csrf.njk" import csrfProtection %}
+
+{% block screenContent %}
+  <h1 class="govuk-heading-l">{{ content.title }}</h1>
+  <p class="govuk-body">{{ content.cancelled if cancelled else content.explanation }}</p>
+  <form method="post">
+    {{ csrfProtection(csrfToken) }}
+    <input type="hidden" name="caseReference" value="{{ caseReference }}">
+    <div class="govuk-button-group">
+      {{ govukButton({ text: content.startAgain } if cancelled else {
+        text: content.confirm, classes: "govuk-button--warning"
+      }) }}
+      <a class="govuk-link" href="/payment-initial-page">{{ content.returnToPayment }}</a>
+    </div>
+  </form>
+{% endblock %}

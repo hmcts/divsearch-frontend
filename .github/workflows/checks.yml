@@ -1,0 +1,24 @@
+name: CI Checks
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install Corepack and enable Yarn
+        run: |
+          npm install --global corepack@0.37.0
+          corepack enable
+          yarn --version
+      - run: yarn cichecks

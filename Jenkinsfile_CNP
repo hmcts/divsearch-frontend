@@ -1,0 +1,18 @@
+#!groovy
+
+@Library("Infrastructure@2.19.0")
+
+def type = "nodejs"
+def product = "divsearch"
+def component = "frontend"
+
+def yarnBuilder = new uk.gov.hmcts.contino.YarnBuilder(this)
+
+withPipeline(type, product, component) {
+  afterSuccess('build') {
+    yarnBuilder.yarn('check:docs')
+    yarnBuilder.yarn('playwright install')
+    yarnBuilder.yarn('rebuild puppeteer')
+    yarnBuilder.yarn('build:prod')
+  }
+}

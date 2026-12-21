@@ -1,0 +1,26 @@
+# exclude all by default
+
+*
+
+# exceptions from `exclude all` rule
+
+!package.json
+!yarn.lock
+!version
+!.yarn/releases/**
+!.yarnrc.yml
+
+!tsconfig.json
+!webpack/**
+!src/main/**
+!config/**
+!webpack.config.js
+
+# Built inside the image
+src/main/public/
+src/main/views/govuk/
+src/main/views/webpack/css.njk
+src/main/views/webpack/js.njk
+
+# Local TLS credentials
+src/main/resources/localhost-ssl/

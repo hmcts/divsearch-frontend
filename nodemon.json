@@ -1,0 +1,6 @@
+{
+  "watch": ["src/main"],
+  "ext": "ts,js",
+  "ignore": ["src/main/assets/**", "src/main/public/**", "src/main/resources/localhost-ssl/**"],
+  "exec": "./bin/generate-ssl-options.sh && ts-node ./src/main/server.ts"
+}

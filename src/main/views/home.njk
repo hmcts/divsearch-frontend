@@ -1,0 +1,13 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block screenContent %}
+  <h1 class="govuk-heading-xl">{{ content.title }}</h1>
+
+  <p class="govuk-body">{{ content.introduction }}</p>
+
+  {{ govukButton({ text: content.start, href: "/case-number", isStartButton: true }) }}
+
+  <h2 class="govuk-heading-m">{{ content.beforeYouStart }}</h2>
+  <p class="govuk-body">{{ content.requirements }}</p>
+{% endblock %}

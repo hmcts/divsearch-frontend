@@ -1,0 +1,31 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block screenContent %}
+  <h1 class="govuk-heading-l">{{ content.title }}</h1>
+  {% if cancelled %}
+    <p class="govuk-body">{{ content.cancelled }}</p>
+    <p class="govuk-body"><a class="govuk-link" href="/cancel-request">{{ content.startAgain }}</a></p>
+  {% else %}
+    {% if allowPayment %}
+      <p class="govuk-body">{{ content.fee(common.payment.amount) }}</p>
+      <p class="govuk-body">{{ content.paymentDetails }}</p>
+      <p class="govuk-body">{{ content.returnLater }}</p>
+      <p class="govuk-body">
+        {{ content.review.before }} <a class="govuk-link" href="/check-your-answers">{{ content.review.link }}</a> {{ content.review.after }}
+      </p>
+      {{ govukButton({ text: content.continueToPayment, href: "/payment-details" }) }}
+    {% else %}
+      {% if not complete %}
+        <p class="govuk-body">{{ content.unavailable }}</p>
+      {% endif %}
+      <p class="govuk-body"><a class="govuk-link" href="/check-your-answers">{{ content.checkAnswers }}</a></p>
+      {% if complete %}
+        <p class="govuk-body"><a class="govuk-link" href="/application-complete">{{ content.viewCompletion }}</a></p>
+      {% endif %}
+    {% endif %}
+    {% if allowCancel %}
+      <p class="govuk-body"><a class="govuk-link" href="/cancel-request">{{ content.cancel }}</a></p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

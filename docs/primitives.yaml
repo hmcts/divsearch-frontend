@@ -1,0 +1,150 @@
+# DA Search frontend primitives map. Paths are relative to this repository.
+version: 1
+
+groups:
+  - id: journey
+    name: Prototype journey and server state
+  - id: presentation
+    name: GOV.UK pages and copy
+  - id: runtime
+    name: Runtime configuration and telemetry
+
+primitives:
+  - id: eligibility-and-signposting
+    group: journey
+    name: Eligibility and alternative routes
+    summary: Checks the three eligibility answers and signposts ineligible requests. Route tests cover the first question and alternative guidance.
+    code:
+      - src/main/routes/journey.ts
+      - src/main/views/journey/question.njk
+      - src/main/views/journey/signpost.njk
+    tests:
+      - src/test/routes/journey.ts
+    docs:
+      - docs/architecture.md
+      - docs/testing.md
+
+  - id: session-and-form-protection
+    group: journey
+    name: Session state, CSRF and progression
+    summary: Stores progress and authentication in server-side sessions backed by files locally or Redis, validates journey POSTs and gates direct access. Route tests exercise session rotation, sign-out CSRF and download gating.
+    code:
+      - src/main/routes/journey.ts
+      - src/main/modules/session.ts
+      - src/main/journey/session-mutation.ts
+      - src/main/views/macros/csrf.njk
+    tests:
+      - src/test/routes/auth.ts
+      - src/test/routes/journey.ts
+    docs:
+      - docs/architecture.md
+      - docs/contributing/changing-a-journey-branch.md
+
+  - id: sign-in-and-draft-creation
+    group: journey
+    name: IDAM sign-in, sign-out and requester draft
+    summary: Validates the authorization-code callback, obtains the frontend S2S token and creates a draft for the signed-in requester before the first valid case lookup. Route tests mock the external calls. The opt-in CFTLib browser test verifies the real integration locally.
+    code:
+      - src/main/modules/idam.ts
+      - src/main/modules/drafts.ts
+      - src/main/journey/auth-routes.ts
+      - src/main/routes/journey.ts
+    tests:
+      - src/test/routes/auth.ts
+      - src/test/unit/idam.ts
+      - src/test/unit/drafts.ts
+      - src/test/routes/journey.ts
+      - src/test/cftlib/features/signed-in-journey.feature
+    docs:
+      - docs/architecture.md
+      - docs/testing.md
+      - docs/decisions/0002-keep-authenticated-request-state-in-redis.md
+
+  - id: active-request-recovery
+    group: journey
+    name: Recover the request after sign-in
+    summary: Reattaches an active Draft or AwaitingPayment request via the latest citizen-scoped CCD search result. A per-session lock coordinates journey mutations. The current session can recover a known reference before Elasticsearch indexes it. Route tests cover search failure, retry after uncertain creation, stale indexed status and immediate restart after confirmed cancellation. Signed-in browser tests cover recovery after sign-out and separate citizens.
+    code:
+      - src/main/journey/draft-recovery.ts
+      - src/main/modules/drafts.ts
+      - src/main/routes/journey.ts
+    tests:
+      - src/test/unit/draft-recovery.ts
+      - src/test/routes/journey.ts
+      - src/test/cftlib/features/signed-in-journey.feature
+    docs:
+      - docs/architecture.md
+      - docs/testing.md
+
+  - id: case-lookup-and-confirmation
+    group: journey
+    name: Synthetic case lookup and match confirmation
+    summary: Submits a case reference for CCD to record a match, miss or error on a Draft. The latest saved match can be confirmed for payment. Route tests cover CCD outcomes, hidden requests and idempotent retry. CFTLib scenarios cover hit and miss, confirmation, cancellation and restart.
+    code:
+      - src/main/journey/cases.ts
+      - src/main/routes/journey.ts
+      - src/main/views/journey/lookup.njk
+      - src/main/views/journey/review.njk
+      - src/main/views/journey/cancel-request.njk
+      - src/main/modules/drafts.ts
+    tests:
+      - src/test/routes/journey.ts
+      - src/test/cftlib/features/signed-in-journey.feature
+    docs:
+      - docs/architecture.md
+      - docs/testing.md
+
+  - id: simulated-payment-and-pdf-download
+    group: journey
+    name: Demo payment and sample PDF
+    summary: Simulates success or decline and serves the matched sample PDF. In CFTLib, success records payment and notification in CCD before completing the request. Route tests cover decline, guarded download, retry after uncertain completion and stale recovery. CFTLib browser tests verify both downloads and creation of a new draft after restarting eligibility.
+    code:
+      - src/main/routes/journey.ts
+      - src/main/modules/drafts.ts
+      - src/main/views/journey/confirm-payment.njk
+      - src/main/views/journey/download.njk
+      - src/main/journey/downloads
+    tests:
+      - src/test/routes/journey.ts
+      - src/test/cftlib/features/signed-in-journey.feature
+    docs:
+      - docs/architecture.md
+      - docs/testing.md
+
+  - id: screen-content-and-language-fallback
+    group: presentation
+    name: Screen copy and English fallback
+    summary: Uses shared and per-page content in GOV.UK views. Routes select English and content modules include a Welsh placeholder. The checked-in browser and Pa11y tests cover the start page.
+    code:
+      - src/main/content
+      - src/main/routes/home.ts
+      - src/main/routes/journey.ts
+      - src/main/views/home.njk
+      - src/main/views/journey/page.njk
+    tests:
+      - src/test/routes/home.ts
+      - src/test/functional/features/start-page.feature
+      - src/test/a11y/a11y.ts
+    docs:
+      - docs/contributing/changing-a-screen.md
+      - docs/decisions/0001-separate-content-templates-and-journey-state.md
+      - docs/testing.md
+
+  - id: runtime-configuration-and-telemetry
+    group: runtime
+    name: Listener, health and optional Application Insights
+    summary: Starts the server, reports health and enables telemetry from the environment or mounted configuration. Jest covers startup, shutdown and readiness and the loopback telemetry guide provides a manual diagnostic.
+    code:
+      - src/main/server.ts
+      - src/main/routes/health.ts
+      - src/main/modules/properties-volume/index.ts
+      - src/main/modules/appinsights/index.ts
+      - config/custom-environment-variables.json
+      - charts/divsearch-frontend/values.yaml
+    tests:
+      - src/test/unit/server.ts
+      - src/test/routes/home.ts
+    docs:
+      - docs/configuration.md
+      - docs/testing.md
+      - docs/deployment.md

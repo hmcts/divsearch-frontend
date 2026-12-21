@@ -1,0 +1,18 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '127.0.0.1:6379:6379'
+  divsearch-frontend:
+    build:
+      context: .
+      args:
+        - http_proxy
+        - https_proxy
+        - no_proxy
+    ports:
+      - '127.0.0.1:3100:3100'
+    depends_on:
+      - redis
+    environment:
+      DIVSEARCH_REDIS_URL: redis://redis:6379

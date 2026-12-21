@@ -1,0 +1,16 @@
+export const caseNumber = '/case-number';
+export const canPayOnline = '/can-pay-online';
+export const finalised = '/finalised-after-2015';
+export const account = '/sign-in-or-create';
+export const resume = '/resume-request';
+export const lookup = '/case-reference';
+export const match = '/confirm-case';
+export const review = '/check-your-answers';
+export const payment = '/payment-initial-page';
+export const cancel = '/cancel-request';
+export const paymentDetails = '/payment-details';
+export const confirmPayment = '/confirm-payment';
+export const declined = '/payment-declined';
+export const complete = '/application-complete';
+export const download = '/download';
+export const signpost = '/other-ways-to-apply';

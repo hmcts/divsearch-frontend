@@ -1,0 +1,22 @@
+{% extends "journey/page.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "macros/csrf.njk" import csrfProtection %}
+
+{% block screenContent %}
+  <span class="govuk-caption-l">{{ common.payment.caption }}</span>
+  <h1 class="govuk-heading-l">{{ content.title }}</h1>
+  <p class="govuk-body">{{ content.introduction }}</p>
+  {{ govukSummaryList({
+    rows: [
+      { key: { text: common.payment.total }, value: { text: common.payment.amount } },
+      { key: { text: content.cardNumber }, value: { text: content.maskedCardNumber } },
+      { key: { text: content.cardholder }, value: { text: content.sampleCardholder } }
+    ]
+  }) }}
+  <form method="post">
+    {{ csrfProtection(csrfToken) }}
+    <input type="hidden" name="caseReference" value="{{ draftReference }}">
+    {{ govukButton({ text: common.continue }) }}
+  </form>
+{% endblock %}

@@ -1,0 +1,25 @@
+{
+  "localDevelopment": { "__name": "DIVSEARCH_LOCAL_DEVELOPMENT", "__format": "boolean" },
+  "publicUrl": "DIVSEARCH_PUBLIC_URL",
+  "session": {
+    "secret": "DIVSEARCH_SESSION_SECRET",
+    "localStorePath": "DIVSEARCH_LOCAL_STORE_PATH",
+    "redisUrl": "DIVSEARCH_REDIS_URL",
+    "redisPassword": "DIVSEARCH_REDIS_PASSWORD"
+  },
+  "idam": {
+    "issuer": "DIVSEARCH_IDAM_ISSUER",
+    "browserBaseUrl": "DIVSEARCH_IDAM_BROWSER_BASE_URL",
+    "clientId": "DIVSEARCH_IDAM_CLIENT_ID",
+    "clientSecret": "DIVSEARCH_IDAM_CLIENT_SECRET"
+  },
+  "caseApiUrl": "DIVSEARCH_CASE_API_URL",
+  "s2s": {
+    "url": "DIVSEARCH_S2S_URL",
+    "microservice": "DIVSEARCH_S2S_MICROSERVICE",
+    "secret": "DIVSEARCH_S2S_SECRET"
+  },
+  "appInsights": {
+    "connectionString": "APPLICATIONINSIGHTS_CONNECTION_STRING"
+  }
+}

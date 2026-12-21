@@ -1,0 +1,16 @@
+#!groovy
+
+properties([
+// H allow predefined but random minute see https://en.wikipedia.org/wiki/Cron#Non-standard_characters
+pipelineTriggers([cron('H 07 * * 1-5')])
+])
+
+@Library("Infrastructure@2.19.0")
+
+def type = "nodejs"
+def product = "divsearch"
+def component = "frontend"
+
+withNightlyPipeline(type, product, component) {
+
+}
