@@ -42,7 +42,7 @@ A port can only have one listener. Stop the HTTP instance first or use `PORT=310
 
 1. In the DA Search Case API checkout, start `./gradlew bootWithCCD`. Follow its `docs/local-development.md` to prepare and import the case definition if needed. Check that the Case API on port `4013`, IDAM on `5062` and S2S on `8489` are up.
 2. Start the frontend over HTTP on the host so it can reach the loopback IDAM issuer. With `DIVSEARCH_REDIS_URL` unset, the frontend uses its private local file store. Keep the same storage directory when restarting the frontend to retain unexpired browser sessions. The store removes expired sessions on startup and checks for expired records every five minutes while running. Use the matching Case API CFTLib build to run the simulated payment and notification workflow over loopback.
-3. Follow the browser walkthrough with `dasearch-citizen@example.com` and the documented CFTLib fixture password `password`. This fixture has only the IDAM `citizen` role. The simulator accepts the configured loopback callback and drops PKCE parameters. The frontend still checks state, nonce and the ID token signature locally. [Browser walkthrough](testing.md#sign-in-draft-creation-and-sign-out)
+3. Follow the browser walkthrough with `divsearch-citizen@example.com` and the documented CFTLib fixture password `password`. This fixture has only the IDAM `citizen` role. The simulator accepts the configured loopback callback and drops PKCE parameters. The frontend still checks state, nonce and the ID token signature locally. [Browser walkthrough](testing.md#sign-in-draft-creation-and-sign-out)
 
 ### Use Redis locally
 
