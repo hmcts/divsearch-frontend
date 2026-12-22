@@ -16,14 +16,14 @@ describe('Mounted frontend configuration', () => {
   });
 
   test.each([undefined, 'synthetic-mounted-password'])(
-    'uses the mounted Redis password when present (%s), keeping the existing config otherwise',
+    'uses the mounted Redis password for authentication and session signing when present (%s)',
     mountedPassword => {
-      set(config, 'session.redisPassword', 'synthetic-fallback');
+      set(config, 'session.redisPassword', 'synthetic-redis-fallback');
+      set(config, 'session.secret', 'synthetic-signing-fallback');
       jest.mocked(config.has).mockImplementation(path => has(config, path));
       jest.mocked(propertiesVolume.addTo).mockImplementation(() => {
         set(config, 'secrets.divsearch', {
           'app-insights-connection-string': 'synthetic-telemetry',
-          'frontend-session-secret': 'synthetic-session-secret',
           'frontend-redis-url': 'rediss://redis.example.test',
           ...(mountedPassword ? { 'frontend-redis-password': mountedPassword } : {}),
           'frontend-idam-client-secret': 'synthetic-idam-secret',
@@ -37,9 +37,9 @@ describe('Mounted frontend configuration', () => {
       expect(config).toMatchObject({
         appInsights: { connectionString: 'synthetic-telemetry' },
         session: {
-          secret: 'synthetic-session-secret',
+          secret: mountedPassword ?? 'synthetic-signing-fallback',
           redisUrl: 'rediss://redis.example.test',
-          redisPassword: mountedPassword ?? 'synthetic-fallback',
+          redisPassword: mountedPassword ?? 'synthetic-redis-fallback',
         },
         idam: { clientSecret: 'synthetic-idam-secret' },
         s2s: { secret: 'synthetic-s2s-secret' },

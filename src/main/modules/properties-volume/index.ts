@@ -8,7 +8,7 @@ export class PropertiesVolume {
       propertiesVolume.addTo(config);
 
       this.setSecret('secrets.divsearch.app-insights-connection-string', 'appInsights.connectionString');
-      this.setSecret('secrets.divsearch.frontend-session-secret', 'session.secret');
+      this.setSecret('secrets.divsearch.frontend-redis-password', 'session.secret');
       this.setSecret('secrets.divsearch.frontend-redis-url', 'session.redisUrl');
       this.setSecret('secrets.divsearch.frontend-redis-password', 'session.redisPassword');
       this.setSecret('secrets.divsearch.frontend-idam-client-secret', 'idam.clientSecret');
