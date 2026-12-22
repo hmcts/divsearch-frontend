@@ -65,7 +65,7 @@ These walkthroughs complement the checked-in tests. Start each successful journe
 ### Sign-in, draft creation and sign-out
 
 1. Start the local Case API, IDAM and S2S services. [CFTLib setup](local-development.md#run-the-signed-in-journey-with-cftlib)
-2. Answer **Yes** to all eligibility questions and select **Continue to HMCTS sign in**. Choose **DA Search citizen** or enter `dasearch-citizen@example.com` and the local fixture password. Expect to return to **Enter your case number** with a new session cookie.
+2. Answer **Yes** to all eligibility questions and select **Continue to HMCTS sign in**. Choose **DA Search citizen** or enter `divsearch-citizen@example.com` and the local fixture password. Expect to return to **Enter your case number** with a new session cookie.
 3. Enter a valid sample reference and select **Find case**. **Check your answers** opens once the Case API returns the match recorded by CCD. Verify that CCD returns the case in `Draft` when read as that requester. The Case API repository's CFTLib testing guide describes the CCD read and the requester grant. Keep tokens and Redis session contents out of test logs.
 4. Select **Sign out**. Confirm the frontend and IDAM cookies are cleared and the old server-side session no longer exists. Open `/case-reference` again, answer the eligibility questions and confirm that IDAM asks you to sign in again.
 
