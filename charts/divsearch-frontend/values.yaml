@@ -6,7 +6,6 @@ nodejs:
     divsearch:
       secrets:
         - name: app-insights-connection-string
-        - name: frontend-session-secret
         - name: frontend-redis-url
         - name: frontend-redis-password
         - name: frontend-idam-client-secret
