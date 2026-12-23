@@ -8,8 +8,8 @@ The [server](../src/main/server.ts) reads the port from the environment. Applica
 | `NODE_ENV`                              | `development` when unset                       | Development uses HTTPS and webpack middleware. `yarn start` sets `production` and serves the built assets over HTTP.   |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Unset                                          | Environment mapping for `appInsights.connectionString`. Use a synthetic loopback endpoint for a local telemetry check. |
 | `OTEL_SERVICE_NAME`                     | `divsearch-frontend` when telemetry is enabled | Sets the telemetry service name and default cloud role.                                                                |
-| `TEST_URL`                              | `http://localhost:3100`                        | Target for the smoke and CodeceptJS tests.                                                                             |
-| `TEST_HEADLESS`                         | `true`                                         | Use `false` to see the CodeceptJS browser.                                                                             |
+| `TEST_URL`                              | `http://localhost:3100`                        | Target for smoke checks and browser tests against a running frontend.                                                  |
+| `TEST_HEADLESS`                         | `true`                                         | Use `false` to show the Playwright browser.                                                                            |
 
 ## Authentication, sessions and drafts
 

@@ -126,10 +126,12 @@ module.exports = class BrowserReport {
       );
       applyPresentation(root, this.results);
       if (!root.querySelector('#webapp-report-ui')) throw new Error('EXUI presentation missing');
+      const incomplete = this.runnerError || this.results.some(item => item.status === 'skipped');
+      const status = incomplete ? 'failed' : result.status;
       writeFileSync(this.file, root.toString());
-      writeFileSync(this.summary, JSON.stringify({ status: result.status, tests: this.results }, null, 2) + '\n');
-      process.stdout.write(`Odhín · ${this.file} · ${result.status}\n`);
-      if (this.runnerError || this.results.some(item => item.status === 'skipped')) return { status: 'failed' };
+      writeFileSync(this.summary, JSON.stringify({ status, tests: this.results }, null, 2) + '\n');
+      process.stdout.write(`Odhín · ${this.file} · ${status}\n`);
+      if (incomplete) return { status };
     } catch (error) {
       rmSync(this.file, { force: true });
       rmSync(this.summary, { force: true });
