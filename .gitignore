@@ -44,3 +44,9 @@ version
 .env
 .env.local
 reports/mutation/
+
+# Browser tests
+test-results/
+src/test/playwright/.yarn/*
+!src/test/playwright/.yarn/patches/
+!src/test/playwright/reporting/exui/report.css
