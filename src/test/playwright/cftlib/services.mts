@@ -19,14 +19,18 @@ export type DraftStatus = {
 export type SessionUser = { accessToken: string; email: string; draftReference?: string };
 
 function loopback(value: string, protocol: string): URL {
-  const url = new URL(value);
-  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && url.protocol === protocol);
+  const url = URL.parse(value);
+  assert.ok(url && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && url.protocol === protocol);
   return url;
+}
+
+export function localFrontend(env: NodeJS.ProcessEnv = process.env) {
+  return loopback(env.PW_CFTLIB_URL || env.TEST_URL || 'http://localhost:3100', 'http:');
 }
 
 export function localServices(env: NodeJS.ProcessEnv = process.env) {
   return {
-    frontend: loopback(env.PW_CFTLIB_URL || env.TEST_URL || 'http://localhost:3100', 'http:'),
+    frontend: localFrontend(env),
     idam: loopback(env.DIVSEARCH_IDAM_ISSUER || 'http://localhost:5062/o', 'http:'),
     s2s: loopback(env.DIVSEARCH_S2S_URL || 'http://localhost:8489', 'http:'),
     caseApi: loopback(env.DIVSEARCH_CASE_API_URL || 'http://localhost:4013', 'http:'),

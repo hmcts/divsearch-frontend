@@ -561,12 +561,18 @@ body#body-content {
 #body-content #odhin-feature-summary :is(.odhin-feature-overview-card, .odhin-feature-overview-largest) {
   background: var(--report-soft);
   color: var(--report-ink);
-  border-color: var(--report-line);
+  border: 1px solid var(--report-line);
+  border-radius: 12px;
 }
 #body-content
   #odhin-feature-summary
   :is(.odhin-feature-overview-card-label, .odhin-feature-overview-largest-title, .odhin-feature-overview-largest-note) {
   color: var(--report-muted);
+}
+.odhin-feature-overview-card-value {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 700;
 }
 #body-content #odhin-feature-summary .tableFixHead {
   max-height: none !important;

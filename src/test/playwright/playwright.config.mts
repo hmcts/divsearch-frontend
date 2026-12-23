@@ -4,15 +4,16 @@ import { CommonConfig, ProjectsConfig } from '@hmcts/playwright-common';
 import { defineConfig, type ReporterDescription } from '@playwright/test';
 
 import { dynamicCftlibCitizens } from './cftlib/citizens.mjs';
-import { localServices } from './cftlib/services.mjs';
+import { localFrontend } from './cftlib/services.mjs';
 
 const suite = process.env.DA_BROWSER_SUITE ?? 'public';
 if (!['public', 'signed', 'all'].includes(suite)) throw new Error('DA_BROWSER_SUITE must be public, signed or all');
 const publicOnly = suite === 'public';
 const signedOnly = suite === 'signed';
 const target = publicOnly ? process.env.TEST_URL || undefined : undefined;
-const baseURL = suite === 'all' ? localServices().frontend.href : target;
-const targetUrl = baseURL ? new URL(baseURL) : undefined;
+const baseURL = publicOnly ? target : localFrontend().href;
+const targetUrl = baseURL ? URL.parse(baseURL) : undefined;
+if (baseURL && !targetUrl) throw new Error('The browser target must be an absolute URL');
 const localHttps = targetUrl?.protocol === 'https:' && ['localhost', '127.0.0.1', '[::1]'].includes(targetUrl.hostname);
 const listing = process.argv.includes('--list');
 const parallelSigned = !publicOnly && dynamicCftlibCitizens(process.env.DA_CFTLIB_DYNAMIC_CITIZENS, true);
@@ -21,7 +22,7 @@ const root = resolve(import.meta.dirname, '../../..');
 const reportFolder = suite === 'all' ? 'odhin-e2e' : `odhin-${suite}-e2e`;
 const output = resolve(root, target ? 'functional-output' : 'test-results', reportFolder);
 
-const reporter: ReporterDescription[] = listing ? [['list']] : [['./reporting/odhin.cjs', { suite, output }]];
+const reporter: ReporterDescription[] = listing ? [['list']] : [['./reporting/odhin.cjs', { suite, output, baseURL }]];
 if (!listing && publicOnly)
   reporter.push(['list'], ['junit', { outputFile: resolve(output, '../public-e2e-result.xml') }]);
 

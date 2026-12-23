@@ -1,7 +1,10 @@
+const { execFileSync } = require('node:child_process');
 const { readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { cpus, totalmem } = require('node:os');
 const { join, resolve } = require('node:path');
 const { parse } = require('node-html-parser');
 const { default: Odhin } = require('odhin-reports-playwright');
+const { version } = require('../../../../package.json');
 const { applyPresentation } = require('./exui/enhance.cjs');
 
 const safeError = { message: 'Signed journey failed. See the marked step for the failed operation.' };
@@ -11,6 +14,45 @@ const publicFeature = 'Eligibility';
 const signedFeature = 'Signed CCD journey';
 const publicSpec = resolve(__dirname, '../e2e/eligibility.spec.mts');
 
+function reportBranch(fallback) {
+  const { PLAYWRIGHT_REPORT_BRANCH, CHANGE_BRANCH, GITHUB_HEAD_REF, GIT_BRANCH, BRANCH_NAME, GITHUB_REF_NAME } =
+    process.env;
+  const branch = [
+    PLAYWRIGHT_REPORT_BRANCH,
+    CHANGE_BRANCH,
+    GITHUB_HEAD_REF,
+    GIT_BRANCH,
+    BRANCH_NAME,
+    GITHUB_REF_NAME,
+  ].find(name => name?.trim());
+  if (branch) return branch.trim().replace(/^refs\/heads\//, '');
+  try {
+    return (
+      execFileSync('git', ['branch', '--show-current'], {
+        cwd: resolve(__dirname, '../../../..'),
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim() || fallback
+    );
+  } catch {
+    return fallback;
+  }
+}
+
+function runInfo(baseURL, workers) {
+  const url = new URL(baseURL ?? `http://127.0.0.1:${process.env.DA_BROWSER_PORT}`);
+  const host = url.hostname;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
+  const target = local ? 'local' : (host.match(/\.(preview|aat|ithc|demo|perftest)\./)?.[1] ?? host);
+  const ci = process.env.CI === 'true' || process.env.CI === '1' || Boolean(process.env.JENKINS_URL);
+  const context = ci ? 'ci' : 'local-run';
+  const ram = Math.round((totalmem() / 1024 ** 3) * 10) / 10;
+  return {
+    Release: `${version} | branch=${reportBranch(ci ? 'unknown' : 'local')}`,
+    'Test Environment': `${target} | ${context} | url=${url.origin} | configured_workers=${workers} | agent_cpu_cores=${cpus().length} | agent_ram_gib=${ram}`,
+  };
+}
+
 function featureRow(feature, tests, total) {
   const duration = tests.reduce((sum, test) => sum + test.durationMs, 0) / 1000;
   const statusCells = statuses
@@ -18,6 +60,55 @@ function featureRow(feature, tests, total) {
     .join('');
   const share = Math.round((tests.length / total) * 100);
   return `<tr><td>${feature}</td><td>${tests.length}</td><td>${duration.toFixed(1)} s</td>${statusCells}<td>${share}%</td></tr>`;
+}
+
+function featureOverview(results) {
+  const features = [publicFeature, signedFeature]
+    .map(feature => ({ feature, tests: results.filter(item => item.feature === feature) }))
+    .filter(({ tests }) => tests.length > 0);
+  const largest = features.reduce((current, item) => (item.tests.length > current.tests.length ? item : current));
+  const percentage = Math.round((largest.tests.length / results.length) * 100);
+  const rows = features.map(({ feature, tests }) => featureRow(feature, tests, results.length)).join('');
+  const headers = [
+    'Feature',
+    'Tests',
+    'Execution Time',
+    'Passed',
+    'Failed',
+    'Timed out',
+    'Skipped',
+    'Interrupted',
+    'Share of suite',
+  ];
+
+  return `<section class="dashboard-block mt-3 mb-3 odhin-thin-border" id="odhin-feature-summary">
+    <h2 class="info-box-header">Feature Overview</h2>
+    <div class="odhin-table"><div class="odhin-feature-overview-layout">
+      <div class="odhin-feature-overview-sidebar">
+        <div class="odhin-feature-overview-cards">
+          <div class="odhin-feature-overview-card">
+            <div class="odhin-feature-overview-card-value">${results.length}</div>
+            <div class="odhin-feature-overview-card-label">Tests</div>
+          </div>
+          <div class="odhin-feature-overview-card">
+            <div class="odhin-feature-overview-card-value">${features.length}</div>
+            <div class="odhin-feature-overview-card-label">Features</div>
+          </div>
+        </div>
+        <div class="odhin-feature-overview-largest">
+          <div class="odhin-feature-overview-largest-title">Largest feature</div>
+          <strong>${largest.feature}</strong>
+          <div class="odhin-feature-overview-largest-note">${largest.tests.length} of ${results.length} tests (${percentage}%)</div>
+        </div>
+      </div>
+      <div class="table-responsive odhin-feature-overview-table">
+        <table class="table table-sm mb-0">
+          <thead><tr>${headers.map(header => `<th>${header}</th>`).join('')}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div></div>
+  </section>`;
 }
 
 function namedSteps(steps) {
@@ -34,9 +125,10 @@ function namedSteps(steps) {
 }
 
 module.exports = class BrowserReport {
-  constructor({ suite, output }) {
+  constructor({ suite, output, baseURL }) {
     this.suite = suite;
     this.output = output;
+    this.baseURL = baseURL;
     this.file = join(output, 'playwright-odhin.html');
     this.summary = join(output, 'run.json');
     this.results = [];
@@ -48,6 +140,7 @@ module.exports = class BrowserReport {
     rmSync(this.summary, { force: true });
     if (!this.expected) return;
 
+    this.workers = config.workers;
     // The upstream constructor clears the output directory. Only create it for an actual run.
     const titles = { all: 'End-to-end', public: publicFeature, signed: signedFeature };
     this.reporter = new Odhin({
@@ -55,7 +148,6 @@ module.exports = class BrowserReport {
       indexFilename: 'playwright-odhin.html',
       title: `DA Search · ${titles[this.suite]}`,
       project: 'Decree Absolute',
-      testEnvironment: this.suite === 'public' ? 'Chromium' : 'Local CFTLib',
       testFolder: 'src/test/playwright/e2e',
       startServer: false,
       embedAssets: true,
@@ -121,31 +213,22 @@ module.exports = class BrowserReport {
       }
       const dashboard = root.querySelector('#TabDashboard');
       if (!dashboard) throw new Error('Odhín dashboard missing');
-      const summaries = [publicFeature, signedFeature]
-        .map(feature => ({ feature, tests: this.results.filter(item => item.feature === feature) }))
-        .filter(({ tests }) => tests.length > 0)
-        .map(({ feature, tests }) => featureRow(feature, tests, this.results.length))
-        .join('');
-      const headers = [
-        'Feature',
-        'Tests',
-        'Execution Time',
-        'Passed',
-        'Failed',
-        'Timed out',
-        'Skipped',
-        'Interrupted',
-        'Share of suite',
-      ];
-      dashboard.insertAdjacentHTML(
-        'afterbegin',
-        `<section class="dashboard-block mt-3 mb-3" id="odhin-feature-summary">
-        <h2 class="info-box-header">Feature Overview</h2>
-        <div class="table-responsive"><table class="table table-sm mb-0">
-          <thead><tr>${headers.map(header => `<th>${header}</th>`).join('')}</tr></thead>
-          <tbody>${summaries}</tbody>
-        </table></div></section>`
-      );
+      const runInfoRows = dashboard.querySelectorAll('.testcase-run-info-table tr');
+      for (const [label, value] of Object.entries(runInfo(this.baseURL, this.workers))) {
+        const cell = runInfoRows
+          .find(row => row.querySelector('th')?.textContent.trim() === label)
+          ?.querySelector('td');
+        if (!cell) throw new Error(`Odhín Run info row missing: ${label}`);
+        cell.textContent = value;
+      }
+      const filesSummary = dashboard
+        .querySelectorAll('.dashboard-block')
+        .find(block => block.querySelector('.info-box-header')?.textContent.trim() === 'Files Summary');
+      if (!filesSummary) throw new Error('Odhín Files Summary missing');
+      const fileChart = filesSummary.querySelector('#chart-file');
+      // Native Odhín still initialises the file chart after rendering.
+      if (fileChart) dashboard.insertAdjacentHTML('beforeend', `<div hidden>${fileChart.outerHTML}</div>`);
+      filesSummary.replaceWith(featureOverview(this.results));
       applyPresentation(root, this.results);
       if (!root.querySelector('#webapp-report-ui')) throw new Error('EXUI presentation missing');
       const incomplete = this.runnerError || this.results.some(item => item.status === 'skipped');
