@@ -14,6 +14,7 @@ FROM base AS build
 RUN PUPPETEER_SKIP_DOWNLOAD=true yarn install --immutable && \
     yarn build:prod && \
     yarn build:server && \
+    yarn copy:server-assets && \
     rm -rf webpack/ webpack.config.js
 
 # ---- Runtime image ----

@@ -13,6 +13,7 @@ corepack enable
 yarn install --immutable
 yarn build:prod
 yarn build:server
+yarn copy:server-assets
 yarn start
 ```
 
