@@ -28,7 +28,7 @@ function reportBranch(fallback) {
   if (branch) return branch.trim().replace(/^refs\/heads\//, '');
   try {
     return (
-      execFileSync('git', ['branch', '--show-current'], {
+      execFileSync('/usr/bin/git', ['branch', '--show-current'], {
         cwd: resolve(__dirname, '../../../..'),
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
@@ -43,7 +43,7 @@ function runInfo(baseURL, workers) {
   const url = new URL(baseURL ?? `http://127.0.0.1:${process.env.DA_BROWSER_PORT}`);
   const host = url.hostname;
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
-  const target = local ? 'local' : (host.match(/\.(preview|aat|ithc|demo|perftest)\./)?.[1] ?? host);
+  const target = local ? 'local' : (/\.(preview|aat|ithc|demo|perftest)\./.exec(host)?.[1] ?? host);
   const ci = process.env.CI === 'true' || process.env.CI === '1' || Boolean(process.env.JENKINS_URL);
   const context = ci ? 'ci' : 'local-run';
   const ram = Math.round((totalmem() / 1024 ** 3) * 10) / 10;
@@ -66,7 +66,10 @@ function featureOverview(results) {
   const features = [publicFeature, signedFeature]
     .map(feature => ({ feature, tests: results.filter(item => item.feature === feature) }))
     .filter(({ tests }) => tests.length > 0);
-  const largest = features.reduce((current, item) => (item.tests.length > current.tests.length ? item : current));
+  const largest = features.reduce((current, item) => (item.tests.length > current.tests.length ? item : current), {
+    feature: '',
+    tests: [],
+  });
   const percentage = Math.round((largest.tests.length / results.length) * 100);
   const rows = features.map(({ feature, tests }) => featureRow(feature, tests, results.length)).join('');
   const headers = [
@@ -125,13 +128,14 @@ function namedSteps(steps) {
 }
 
 module.exports = class BrowserReport {
+  results = [];
+
   constructor({ suite, output, baseURL }) {
     this.suite = suite;
     this.output = output;
     this.baseURL = baseURL;
     this.file = join(output, 'playwright-odhin.html');
     this.summary = join(output, 'run.json');
-    this.results = [];
   }
 
   onBegin(config, suite) {

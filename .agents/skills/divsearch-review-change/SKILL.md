@@ -20,6 +20,8 @@ description: Independently review substantive DA Search frontend changes before 
 
 Resolve new security and reliability findings at their source. Keep the quality gate and analyzer scope intact. When a pre-push rule cannot run locally, assess the affected code directly and record the gap in the validation evidence.
 
+For dashboard metadata changes, run SonarJS `no-os-command-from-path`, `prefer-regexp-exec` and `reduce-initial-value` against the reporter with type information enabled. Review constant instance initializers for class field declarations. Open the generated dashboard and check the target origin, branch, worker count, feature drilldowns and browser console.
+
 ## Request the review
 
 Ask an independent subagent for a read-only review. Give it the original request, later clarifications, the frontend repository path, the final task-scoped diff and the contents of relevant new files. Include the checks run and their results. Label assumptions so the reviewer can challenge them. Let the reviewer form its own assessment before sharing yours.
