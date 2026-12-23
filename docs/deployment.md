@@ -4,7 +4,7 @@
 
 `yarn build:prod` runs the native TypeScript 7 compiler through `yarn typecheck`, then generates the production assets and Nunjucks asset includes with webpack. The `typescript` dependency supplies the TypeScript 6 compiler API used by webpack tooling, `ts-node`, Jest and ESLint. `yarn build` uses the development webpack settings.
 
-The [Dockerfile](../Dockerfile) uses the HMCTS Node.js 26 Alpine ACR base, installs Corepack, runs an immutable Yarn install and builds the production assets in the image. The runtime stage starts `yarn start` on port `3100`. The [Docker build context](../.dockerignore) excludes generated assets and local TLS files. The runtime stage inherits the build-stage install.
+The [Dockerfile](../Dockerfile) uses the HMCTS Node.js 26 Alpine ACR base, installs Corepack, runs an immutable Yarn install and builds the production assets in the image. `yarn build:server` compiles the server into `dist/server` and copies in its templates, public assets and sample downloads. The runtime stage runs the compiled `dist/server/server.js` on port `3100` via `yarn start`. The [Docker build context](../.dockerignore) excludes generated assets and local TLS files. The runtime stage inherits the build-stage install.
 
 See [Run in Docker](local-development.md#run-in-docker) for the published loopback port and health check.
 

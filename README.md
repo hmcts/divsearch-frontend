@@ -12,6 +12,7 @@ npm install --global corepack@0.37.0
 corepack enable
 yarn install --immutable
 yarn build:prod
+yarn build:server
 yarn start
 ```
 

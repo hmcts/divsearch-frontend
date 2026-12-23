@@ -95,7 +95,7 @@ These walkthroughs complement the checked-in tests. Start each successful journe
 
 ## Loopback telemetry walkthrough
 
-This is a manual diagnostic for Application Insights changes. It uses a synthetic key and local HTTPS endpoints. Install dependencies and run `yarn build:prod` first.
+This is a manual diagnostic for Application Insights changes. It uses a synthetic key and local HTTPS endpoints. Install dependencies, then run `yarn build:prod` and `yarn build:server` first.
 
 In the first terminal, create a temporary certificate and start a local HTTPS receiver. The same process starts a loopback proxy that closes outbound SDK requests. Keep the printed directory for the next terminal.
 
