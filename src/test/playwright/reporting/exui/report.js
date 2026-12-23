@@ -93,10 +93,9 @@
         column.classList.remove('panel-sized');
       } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
         const bounds = column.getBoundingClientRect();
-        setSize(
-          bounds.width + (event.key === 'ArrowRight' ? 24 : event.key === 'ArrowLeft' ? -24 : 0),
-          bounds.height + (event.key === 'ArrowDown' ? 24 : event.key === 'ArrowUp' ? -24 : 0)
-        );
+        const width = bounds.width + (event.key === 'ArrowRight' ? 24 : 0) - (event.key === 'ArrowLeft' ? 24 : 0);
+        const height = bounds.height + (event.key === 'ArrowDown' ? 24 : 0) - (event.key === 'ArrowUp' ? 24 : 0);
+        setSize(width, height);
       } else return;
       event.preventDefault();
     });
@@ -187,7 +186,7 @@
         panel.style.transform = `translate(${pointer.clientX - startX}px, ${pointer.clientY - startY}px)`;
         target?.classList.remove('panel-drop-target');
         target = document.elementFromPoint(pointer.clientX, pointer.clientY)?.closest('.report-panel');
-        if (!target || target === panel || target.parentElement !== dashboard) {
+        if (!target || target === panel || !cards.includes(target)) {
           target = null;
           return;
         }
@@ -223,16 +222,13 @@
       summary.querySelector('#chart-status').closest('table').parentElement.classList.add('report-redundant-chart');
     }
     const duration = cards[0]?.querySelector('tr:last-child td')?.textContent.trim() || '—';
+    const flakyDetail = flaky ? ` · ${flaky} flaky` : '';
     const metrics = document.createElement('section');
     metrics.className = 'report-metrics';
     metrics.setAttribute('aria-label', 'Run at a glance');
     [
       ['Tests in this run', String(total), 'Across all projects'],
-      [
-        'Pass rate',
-        percentage(effectivePassed, passDenominator),
-        `${effectivePassed} passed · ${skipped} skipped${flaky ? ` · ${flaky} flaky` : ''}`,
-      ],
+      ['Pass rate', percentage(effectivePassed, passDenominator), `${effectivePassed} passed · ${skipped} skipped${flakyDetail}`],
       ['Needs attention', String(attention), 'Failed · timed out · interrupted'],
       ['Execution time', duration, 'Total elapsed time'],
     ].forEach(([label, value, detail], index) => {
@@ -419,11 +415,12 @@ if (window.jQuery)
                   .toArray()
                   .flatMap((cell) => (name === 'Tags' ? cell.textContent.split(', ').filter(Boolean) : [cell.textContent.trim()]))
               ),
-            ].sort();
+            ].sort((first, second) => first.localeCompare(second));
       values.filter(Boolean).forEach((value) => select.add(new Option(value, value)));
       const searchPattern = (value) => {
+        if (!value) return '';
         const escaped = $.fn.dataTable.util.escapeRegex(value);
-        return value ? (name === 'Tags' ? `(^|, )${escaped}(, |$)` : `^\\s*${escaped}\\s*$`) : '';
+        return name === 'Tags' ? `(^|, )${escaped}(, |$)` : String.raw`^\s*${escaped}\s*$`;
       };
       const restored = values.find((value) => searchPattern(value) === this.search());
       if (restored) select.value = restored;
@@ -536,7 +533,7 @@ if (window.jQuery)
       });
       const share = row.cells[row.cells.length - 1];
       share.classList.add('feature-share');
-      share.style.setProperty('--feature-share', `${Math.min(100, Math.max(0, parseFloat(share.textContent) || 0))}%`);
+      share.style.setProperty('--feature-share', `${Math.min(100, Math.max(0, Number.parseFloat(share.textContent) || 0))}%`);
     });
     ['passed', 'failed', 'timedOut', 'skipped', 'interrupted', 'flaky'].forEach((status) => {
       const cell = document.querySelector(`#TabDashboard .chart-status-${status}`);
@@ -596,70 +593,10 @@ document.querySelectorAll('[id^="TabTrace-"]').forEach((panel) => {
   download.parentElement.append(note);
 });
 
-// Perfetto's documented PING/PONG handshake avoids a race while its new tab loads.
 document.querySelectorAll('.perfetto-open').forEach((button) => {
-  button.addEventListener('click', async () => {
-    const origin = 'https://ui.perfetto.dev';
-    const file = button.closest('.perfetto-file');
-    const download = file.querySelector('a[download]');
-    const status = file.querySelector('.perfetto-status');
-    const popup = window.open(origin, '_blank');
-    if (!popup) {
-      status.textContent = 'Allow pop-ups to open Perfetto, or use Download JSON.';
-      return;
-    }
-    button.disabled = true;
-    status.textContent = 'Opening timeline…';
-    const controller = new AbortController();
-    let onMessage;
-    let interval;
-    let timeout;
-    try {
-      let cancellationError;
-      let perfettoReady = false;
-      const ready = new Promise((resolve, reject) => {
-        const cancelOperation = (message) => {
-          cancellationError = new Error(message);
-          controller.abort();
-          reject(cancellationError);
-        };
-        onMessage = (event) => {
-          if (event.origin === origin && event.source === popup && event.data === 'PONG') {
-            perfettoReady = true;
-            resolve();
-          }
-        };
-        window.addEventListener('message', onMessage);
-        interval = setInterval(() => {
-          if (popup.closed) cancelOperation('Perfetto was closed.');
-          else popup.postMessage('PING', origin);
-        }, 250);
-        timeout = setTimeout(
-          () => cancelOperation(perfettoReady ? 'Trace download did not finish.' : 'Perfetto did not respond.'),
-          30_000
-        );
-      });
-      const [buffer] = await Promise.all([
-        fetch(download.href, { signal: controller.signal })
-          .then((response) => {
-            if (!response.ok) throw new Error(`Trace download failed (${response.status}).`);
-            return response.arrayBuffer();
-          })
-          .catch((error) => {
-            throw cancellationError || error;
-          }),
-        ready,
-      ]);
-      popup.postMessage({ perfetto: { buffer, title: download.download, fileName: download.download } }, origin);
-      status.textContent = 'Timeline sent to Perfetto. Continue in the new tab.';
-    } catch (error) {
-      status.textContent = `${error.message} Use Download JSON, then open the file in Perfetto.`;
-    } finally {
-      controller.abort();
-      clearInterval(interval);
-      clearTimeout(timeout);
-      window.removeEventListener('message', onMessage);
-      button.disabled = false;
-    }
+  button.addEventListener('click', () => {
+    window.open('https://ui.perfetto.dev', '_blank', 'noopener,noreferrer');
+    button.closest('.perfetto-file').querySelector('.perfetto-status').textContent =
+      'Use Download JSON, then open the file in Perfetto.';
   });
 });

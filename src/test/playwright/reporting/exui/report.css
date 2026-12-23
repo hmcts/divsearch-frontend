@@ -160,9 +160,10 @@ body#body-content {
 #body-content .tab button.active {
   background: var(--report-bg);
   color: var(--report-accent);
+  box-shadow: inset 0 3px 0 var(--report-accent);
 }
 #body-content .tab button:hover {
-  background: #ffffff20;
+  background: #48445f;
   color: #fff;
 }
 #body-content .tab button.active:hover {
@@ -190,30 +191,39 @@ body#body-content {
   padding: 0;
   max-width: none;
 }
+/* A resized panel takes its chosen width and its neighbours fill the remaining space. */
 #body-content .report-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   margin: 0 !important;
-  align-items: start;
+  align-items: flex-start;
 }
 #body-content .report-panel {
-  grid-column: auto;
+  flex: 1 1 var(--panel-width, 560px);
   width: auto;
-  min-width: 0;
+  min-width: min(100%, 320px);
+  max-width: 100%;
   padding: 0;
-}
-#body-content .report-panel.report-panel-wide,
-#body-content .report-panel.panel-expanded {
-  grid-column: 1 / -1;
 }
 #body-content .report-panel > .odhin-thin-border {
   margin: 0 !important;
   border: 1px solid var(--report-line);
   border-radius: 16px;
   background: var(--report-surface);
-  box-shadow: 0 3px 14px #16213a05;
+  box-shadow:
+    0 3px 12px #15213d06,
+    0 14px 30px #15213d03;
   overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--panel-height, auto);
+  min-height: 180px;
+  padding-bottom: 28px;
+  transition:
+    box-shadow 160ms ease,
+    border-color 160ms ease;
 }
 #body-content .info-box-header {
   display: flex;
@@ -310,6 +320,12 @@ body#body-content {
   background: var(--report-surface);
   border: 1px solid var(--report-line);
   border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 24px #15213d08;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 .report-metric span:first-child {
   font-size: 14px;
@@ -328,9 +344,10 @@ body#body-content {
   color: var(--report-muted);
 }
 .report-metric.metric-0 {
-  background: linear-gradient(120deg, #5444ce, #7261e5);
+  background: radial-gradient(ellipse at top right, #a095ff66, transparent 65%), linear-gradient(125deg, #4131b6, #7160e5);
   color: #fff;
   border-color: transparent;
+  box-shadow: 0 8px 24px #5146d92b;
 }
 .report-metric.metric-0 span {
   color: #eeebff;
@@ -472,7 +489,7 @@ body#body-content {
   font-size: 14px;
 }
 #body-content .tab .report-density[aria-pressed='true'] {
-  background: #ffffff20;
+  background: #48445f;
   color: #fff;
 }
 #body-content.report-compact .main-tabcontent {
@@ -555,7 +572,7 @@ body#body-content {
   max-height: none !important;
 }
 #body-content .report-panel:has(#odhin-feature-summary) {
-  grid-column: 1 / -1;
+  order: -1;
 }
 #body-content #odhin-feature-summary .odhin-feature-overview-table {
   overflow-x: auto;
@@ -563,32 +580,9 @@ body#body-content {
 #body-content #odhin-feature-summary table {
   min-width: 900px;
 }
-#body-content .report-panel[data-panel='3'] {
-  grid-row: 1;
-}
-#body-content .report-panel[data-panel='2'] {
-  grid-row: auto;
-}
 .report-filters input {
   min-width: 0;
   width: 100%;
-}
-@media (max-width: 1750px) {
-  #body-content .report-panel[data-panel='3'] {
-    grid-row: auto;
-  }
-}
-
-/* A dragged width becomes the panel's flex basis; neighbours take the remaining space. */
-#body-content .report-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
-#body-content .report-panel {
-  flex: 1 1 var(--panel-width, 560px);
-  min-width: min(100%, 320px);
-  max-width: 100%;
 }
 #body-content .report-panel[data-panel='3'] {
   order: 2;
@@ -608,14 +602,6 @@ body#body-content {
 }
 #body-content .report-panel.panel-expanded {
   flex-basis: 100%;
-}
-#body-content .report-panel > .odhin-thin-border {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: var(--panel-height, auto);
-  min-height: 180px;
-  padding-bottom: 28px;
 }
 #body-content .report-panel > .odhin-thin-border > .info-box-header {
   flex: 0 0 auto;
@@ -661,14 +647,6 @@ body#body-content {
     flex-basis: 100%;
   }
 }
-#body-content .report-panel > .odhin-thin-border {
-  box-shadow:
-    0 3px 12px #15213d06,
-    0 14px 30px #15213d03;
-  transition:
-    box-shadow 160ms ease,
-    border-color 160ms ease;
-}
 #body-content .report-panel > .odhin-thin-border:hover {
   border-color: color-mix(in srgb, var(--report-accent) 35%, var(--report-line));
   box-shadow: 0 8px 28px #15213d12;
@@ -711,6 +689,10 @@ body#body-content {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-shrink: 0;
   gap: 10px;
   padding: 12px 18px;
   background: var(--report-surface);
@@ -893,9 +875,6 @@ body#body-content {
 }
 
 /* Keep attention on features and nonzero results without changing report data. */
-#body-content .report-panel:has(#odhin-feature-summary) {
-  order: -1;
-}
 #body-content .report-redundant-chart {
   display: none !important;
 }
@@ -926,29 +905,9 @@ body#body-content {
   z-index: 2;
   background: var(--report-surface);
 }
-.test-detail-navigation {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  flex-shrink: 0;
-}
-
-/* Use depth and a single accent to establish hierarchy without competing with results. */
-.report-metric {
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 6px 24px #15213d08;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-}
 .report-metric:hover {
   border-color: var(--report-accent);
   box-shadow: 0 10px 28px #15213d14;
-}
-.report-metric.metric-0 {
-  background: radial-gradient(ellipse at top right, #a095ff66, transparent 65%), linear-gradient(125deg, #4131b6, #7160e5);
-  box-shadow: 0 8px 24px #5146d92b;
 }
 #body-content .report-panel:has(#odhin-feature-summary) > .odhin-thin-border {
   border-top: 3px solid var(--report-accent);
@@ -965,9 +924,6 @@ body#body-content {
 }
 #body-content .test-detail-navigation {
   box-shadow: 0 4px 18px #15213d0c;
-}
-#body-content .tab button.active {
-  box-shadow: inset 0 3px 0 var(--report-accent);
 }
 
 #body-content .report-project-column {

@@ -133,7 +133,7 @@ export class SignedJourney {
     assert.equal(draft.sourceCase, null);
     assert.equal(draft.latestSearch?.outcome, 'MATCHED');
     assert.deepEqual(draft.latestSearch.sourceCase, {
-      reference: sample.reference.replace(/-/g, ''),
+      reference: sample.reference.replaceAll('-', ''),
       source: sample.source,
     });
   }
@@ -149,7 +149,7 @@ export class SignedJourney {
     assert.equal(user.draftReference, this.draftReference);
     const draft = await draftStatus(this.services, user, this.draftReference!);
     assert.equal(draft.state, 'AwaitingPayment');
-    assert.deepEqual(draft.sourceCase, { reference: sample.reference.replace(/-/g, ''), source: sample.source });
+    assert.deepEqual(draft.sourceCase, { reference: sample.reference.replaceAll('-', ''), source: sample.source });
     assert.equal(draft.canCancel, true);
     assert.equal(draft.canStartPayment, true);
   }

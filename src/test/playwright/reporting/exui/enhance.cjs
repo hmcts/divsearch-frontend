@@ -37,8 +37,8 @@ function applyPresentation(root, metadata = []) {
       );
     });
     table.querySelectorAll('tbody tr').forEach((row) => {
-      const test = byTarget.get(row.getAttribute('data-bs-target'));
-      row.setAttribute('data-duration-ms', String(test?.durationMs ?? 0));
+      const test = byTarget.get(row.attributes['data-bs-target']);
+      row.setAttributes({ ...row.attributes, 'data-duration-ms': String(test?.durationMs ?? 0) });
       row.insertAdjacentHTML(
         'beforeend',
         `<td data-report-metadata>${escape(test?.feature ?? 'Uncategorised')}</td><td data-report-metadata>${escape((test?.tags ?? []).join(', '))}</td><td data-report-metadata>${escape((test?.retry ?? 0) + 1)}</td>`

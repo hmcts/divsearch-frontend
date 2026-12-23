@@ -101,7 +101,7 @@ module.exports = class BrowserReport {
       const rows = root.querySelectorAll('#test-list-table tbody tr');
       if (
         rows.length !== this.results.length ||
-        !rows.every(row => this.results.some(r => r.target === row.getAttribute('data-bs-target')))
+        !rows.every(row => this.results.some(r => r.target === row.attributes['data-bs-target']))
       ) {
         throw new Error('Odhín rows do not match this run');
       }

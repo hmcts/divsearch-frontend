@@ -27,6 +27,8 @@ jobs:
 
   public-e2e:
     runs-on: ubuntu-22.04
+    env:
+      YARN_ENABLE_SCRIPTS: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,14 +36,14 @@ jobs:
           node-version-file: .nvmrc
       - name: Install Corepack and enable Yarn
         run: |
-          npm install --global corepack@0.37.0
+          npm install --global --ignore-scripts corepack@0.37.0
           corepack enable
       - name: Install frontend dependencies
         run: yarn install --immutable
       - name: Install browser test dependencies
-        run: PUPPETEER_SKIP_DOWNLOAD=true yarn --cwd src/test/playwright install --immutable
+        run: yarn --cwd src/test/playwright install --immutable
       - name: Install Chromium
-        run: yarn --cwd src/test/playwright exec playwright install --with-deps chromium
+        run: node src/test/playwright/node_modules/playwright/cli.js install --with-deps chromium
       - name: Test compiled frontend in Chromium
         run: |
           yarn test:e2e:check
