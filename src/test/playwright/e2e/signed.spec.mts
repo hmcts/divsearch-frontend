@@ -6,6 +6,8 @@ import { SignedJourney, samples } from '../cftlib/browser.mjs';
 import { expect, test } from '../cftlib/citizen-fixture.mjs';
 import { draftResponse, draftStatus, localServices, sessionId, type Services } from '../cftlib/services.mjs';
 
+test.use({ screenshot: 'off', acceptDownloads: true });
+
 async function restrictBrowser(context: BrowserContext, services: Services) {
   const origins = [services.frontend.origin, services.idam.origin];
   await context.route('**/*', route =>
@@ -14,6 +16,8 @@ async function restrictBrowser(context: BrowserContext, services: Services) {
 }
 
 test.describe('Signed CCD journey', () => {
+  test.describe.configure({ timeout: 300_000 });
+
   test('recover a draft, cancel a prepared request and download both copies', async ({ page, context, citizens }) => {
     const services = localServices();
     const journey = new SignedJourney(page, context, services);
@@ -94,17 +98,20 @@ test.describe('Signed CCD journey', () => {
       assert.equal((await journey.signIn(citizens.primary)).draftReference, undefined);
     });
 
-    await test.step('Complete a new request and download the final order', async () => {
+    await test.step('Prepare a new final order request for payment', async () => {
       await journey.search(samples.final.reference);
       const reference = await journey.newDraft();
       await journey.matching(samples.final);
       await journey.preparePayment(samples.final);
       await journey.activeIndex(reference);
       await journey.paymentForm();
+    });
+
+    await test.step('Simulate successful payment and download the final order PDF', async () => {
       await journey.completePayment(samples.final);
     });
 
-    await test.step('Request another copy and download the decree absolute on a distinct draft', async () => {
+    await test.step('Request another copy and prepare a distinct decree absolute draft', async () => {
       await page.getByRole('button', { name: 'Request another copy', exact: true }).click();
       await expect(page).toHaveURL(new URL('/case-number', services.frontend).href);
       await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
@@ -123,6 +130,9 @@ test.describe('Signed CCD journey', () => {
       await journey.matching(samples.decree);
       await journey.preparePayment(samples.decree);
       await journey.paymentForm();
+    });
+
+    await test.step('Simulate successful payment for the second request and download the decree absolute PDF', async () => {
       await journey.completePayment(samples.decree);
     });
 
@@ -174,15 +184,28 @@ test.describe('Signed CCD journey', () => {
       assert.equal((await draftResponse(services, user, 'active')).status, 204);
     });
 
-    await test.step('Prepare payment, simulate a decline, then retry and download the PDF', async () => {
+    const reference = await test.step('Prepare the decree absolute request for payment', async () => {
       await journey.search(samples.decree.reference);
-      await journey.newDraft();
+      const draftReference = await journey.newDraft();
       await journey.matching(samples.decree);
       await journey.preparePayment(samples.decree);
       await journey.paymentForm();
+      return draftReference;
+    });
+
+    await test.step('Simulate declined payment and verify the request remains payable', async () => {
       await page.getByRole('button', { name: 'Simulate declined payment', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Payment declined' })).toBeVisible();
+      const user = await journey.user();
+      assert.equal(user.draftReference, reference);
+      const draft = await draftStatus(services, user, reference);
+      assert.equal(draft.state, 'AwaitingPayment');
+      assert.equal(draft.canStartPayment, true);
+    });
+
+    await test.step('Retry payment successfully on the same request and download the decree absolute PDF', async () => {
       await page.getByRole('button', { name: 'Try again', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Enter payment details' })).toBeVisible();
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Confirm your payment' })).toBeVisible();
       await journey.completePayment(samples.decree);

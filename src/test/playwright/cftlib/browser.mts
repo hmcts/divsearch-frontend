@@ -239,6 +239,7 @@ export class SignedJourney {
     const user = await this.user();
     assert.ok(user.draftReference && user.draftReference === this.draftReference);
     await this.page.getByRole('button', { name: 'Simulate successful payment', exact: true }).click();
+    await expect(this.page.getByRole('heading', { name: 'Application complete', exact: true })).toBeVisible();
     await expect(this.page.locator('.govuk-panel__body').getByText(user.draftReference, { exact: true })).toBeVisible();
     const workflow = await simulatorToken(this.services, 'divsearch-workflow@example.com');
     const response = await ccdCase(this.services, workflow, user.draftReference);

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Eligibility', () => {
-  test('a citizen corrects their payment answer and reaches sign-in', async ({ page }) => {
-    const target = process.env.TEST_URL || `http://127.0.0.1:${process.env.DA_BROWSER_PORT}`;
+  test('a citizen corrects their payment answer and reaches sign-in', async ({ page, baseURL }) => {
+    const target = baseURL ?? `http://127.0.0.1:${process.env.DA_BROWSER_PORT}`;
     const startUrl = new URL('/?lng=en', target);
     // Block direct requests to other origins in the local HTTPS browser context.
     if (startUrl.protocol === 'https:' && ['localhost', '127.0.0.1', '[::1]'].includes(startUrl.hostname)) {

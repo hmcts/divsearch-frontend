@@ -4,44 +4,56 @@ import { CommonConfig, ProjectsConfig } from '@hmcts/playwright-common';
 import { defineConfig, type ReporterDescription } from '@playwright/test';
 
 import { dynamicCftlibCitizens } from './cftlib/citizens.mjs';
+import { localServices } from './cftlib/services.mjs';
 
-const signed = process.env.DA_BROWSER_SUITE === 'signed';
-const target = signed ? undefined : process.env.TEST_URL;
-const targetUrl = target ? new URL(target) : undefined;
+const suite = process.env.DA_BROWSER_SUITE ?? 'public';
+if (!['public', 'signed', 'all'].includes(suite)) throw new Error('DA_BROWSER_SUITE must be public, signed or all');
+const publicOnly = suite === 'public';
+const signedOnly = suite === 'signed';
+const target = publicOnly ? process.env.TEST_URL || undefined : undefined;
+const baseURL = suite === 'all' ? localServices().frontend.href : target;
+const targetUrl = baseURL ? new URL(baseURL) : undefined;
 const localHttps = targetUrl?.protocol === 'https:' && ['localhost', '127.0.0.1', '[::1]'].includes(targetUrl.hostname);
 const listing = process.argv.includes('--list');
-const parallelSigned = signed && dynamicCftlibCitizens(process.env.DA_CFTLIB_DYNAMIC_CITIZENS, true);
-const suite = signed ? 'signed' : 'public';
+const parallelSigned = !publicOnly && dynamicCftlibCitizens(process.env.DA_CFTLIB_DYNAMIC_CITIZENS, true);
+const signedWorkers = parallelSigned ? 2 : 1;
 const root = resolve(import.meta.dirname, '../../..');
-const output = resolve(root, target && !signed ? 'functional-output' : 'test-results', `odhin-${suite}-e2e`);
+const reportFolder = suite === 'all' ? 'odhin-e2e' : `odhin-${suite}-e2e`;
+const output = resolve(root, target ? 'functional-output' : 'test-results', reportFolder);
 
 const reporter: ReporterDescription[] = listing ? [['list']] : [['./reporting/odhin.cjs', { suite, output }]];
-if (!listing && !signed)
+if (!listing && publicOnly)
   reporter.push(['list'], ['junit', { outputFile: resolve(output, '../public-e2e-result.xml') }]);
+
+const testFiles = {
+  all: ['eligibility.spec.mts', 'signed.spec.mts'],
+  public: ['eligibility.spec.mts'],
+  signed: ['signed.spec.mts'],
+};
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: signed ? 'signed.spec.mts' : 'eligibility.spec.mts',
+  testMatch: testFiles[suite as keyof typeof testFiles],
   projects: [ProjectsConfig.chromium],
   expect: CommonConfig.recommended.expect,
   fullyParallel: parallelSigned,
-  workers: parallelSigned ? 2 : 1,
+  workers: (signedOnly ? 0 : 1) + (publicOnly ? 0 : signedWorkers),
   retries: 0,
   forbidOnly: true,
-  timeout: signed ? 300_000 : 60_000,
+  timeout: 60_000,
   use: {
+    baseURL,
     serviceWorkers: 'block',
-    screenshot: signed ? 'off' : 'only-on-failure',
+    screenshot: 'only-on-failure',
     trace: 'off',
     video: 'off',
-    acceptDownloads: signed,
     ignoreHTTPSErrors: localHttps,
     headless: process.env.TEST_HEADLESS !== 'false',
   },
   outputDir: resolve(root, 'test-results', target ? 'functional' : suite),
   reporter,
   webServer:
-    !signed && !target
+    publicOnly && !target
       ? {
           command: 'node serve-compiled.cjs',
           wait: { stdout: /DA_BROWSER_PORT=(?<DA_BROWSER_PORT>\d+)\r?\n/ },

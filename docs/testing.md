@@ -23,9 +23,10 @@ Install Playwright and Chromium once with `yarn test:e2e:setup`. On a clean Linu
 
 - `yarn test:e2e:public` builds and tests the compiled frontend in a temporary loopback instance. The Odhín dashboard links **Eligibility** to the test, its steps and any failure screenshot.
 - `TEST_URL=http://localhost:3100 yarn test:functional` checks an already running frontend. CNP Jenkins collects the Odhín report and JUnit result from `functional-output`. The self-signed certificate is accepted for a loopback HTTPS target only. Add `--list` to list tests without replacing reports.
-- `TEST_URL=http://localhost:3100 yarn test:parallel` runs Jest coverage, Pa11y, HTTP smoke, public E2E and signed E2E concurrently after building. Start the compiled frontend and local CFTLib stack for the signed and smoke targets first. Each signed Playwright worker provisions its own citizens by default.
+- `yarn test:e2e` runs all three browser scenarios in one Playwright execution. Start the compiled frontend from this checkout and the local CFTLib stack first. Set `TEST_URL` if the frontend is on a port other than `3100`. An existing `PW_CFTLIB_URL` takes precedence for both journeys. Open `test-results/odhin-e2e/playwright-odhin.html` for the **Eligibility** and **Signed CCD journey** breakdowns.
+- `yarn test:parallel` runs that browser suite concurrently with Jest coverage, Pa11y and HTTP smoke after building. Each signed worker provisions its own citizens by default.
 
-Open `test-results/odhin-public-e2e/playwright-odhin.html` or `test-results/odhin-signed-e2e/playwright-odhin.html` locally. Set `TEST_HEADLESS=false` to show Chromium. Run one build and test matrix per checkout to keep report paths separate.
+The single-target commands write to `test-results/odhin-public-e2e` and `test-results/odhin-signed-e2e`. Set `TEST_HEADLESS=false` to show Chromium. Run one build and test matrix per checkout to keep report paths separate.
 
 ## Changed-line coverage
 
@@ -54,7 +55,7 @@ For a focused run, report the command and files, score and outcome counts, meani
 ## CFTLib signed-in browser test
 
 Start the compiled frontend over HTTP and a local Case API CFTLib stack with real Elasticsearch.
-The [signed Playwright suite](../src/test/playwright/e2e/signed.spec.mts) uses two workers with independent synthetic citizens.
+The [signed Playwright scenarios](../src/test/playwright/e2e/signed.spec.mts) use two workers with independent synthetic citizens and are part of `yarn test:e2e`. Use `yarn test:cftlib` to run those scenarios on their own.
 
 ```sh
 yarn test:e2e:setup
@@ -65,7 +66,7 @@ TEST_URL=http://localhost:3100 yarn test:cftlib
 `DA_CFTLIB_DYNAMIC_CITIZENS=0` and optionally set `CFTLIB_CITIZEN_EMAIL` and `CFTLIB_SECOND_CITIZEN_EMAIL`.
 Seeded mode runs serially and checks that neither fixture has an active draft before use.
 
-Route tests also exercise immediate restart with a stale cancelled hit, with and without another active request. The browser scenarios verify that sign-in and invalid input leave the session without a draft. They check draft creation on a first-search hit and miss, read the draft as the citizen from CCD, and verify the miss, lookup error and later matches through the Case API. CFTLib reserves `99999999999999` for the synthetic lookup error. They also exercise changing the match, preparing payment, read-only answers, cancelling and creating a new request, and downloading both sample PDFs. After simulating payment and notification, they read the real case in local CCD as the CFTLib workflow fixture and verify the successful payment, send record and `Completed` state. The citizen can still download the sample through the signed-in session. The recovery paths check that sign-out removes the rotated session, then sign-in opens the same request after a miss, a saved match or payment preparation. Before the next step relies on discovery after sign-out, the scenarios wait for Elasticsearch to reflect the current search, payment preparation or cancellation. The second citizen has a separate browser session and cannot discover or read the first citizen’s case. The public Playwright check runs separately.
+Route tests also exercise immediate restart with a stale cancelled hit, with and without another active request. The browser scenarios verify that sign-in and invalid input leave the session without a draft. They check draft creation on a first-search hit and miss, read the draft as the citizen from CCD, and verify the miss, lookup error and later matches through the Case API. CFTLib reserves `99999999999999` for the synthetic lookup error. They also exercise changing the match, preparing payment, read-only answers, cancelling and creating a new request, and downloading both sample PDFs. After simulating payment and notification, they read the real case in local CCD as the CFTLib workflow fixture and verify the successful payment, send record and `Completed` state. The citizen can still download the sample through the signed-in session. The recovery paths check that sign-out removes the rotated session, then sign-in opens the same request after a miss, a saved match or payment preparation. Before the next step relies on discovery after sign-out, the scenarios wait for Elasticsearch to reflect the current search, payment preparation or cancellation. The second citizen has a separate browser session and cannot discover or read the first citizen’s case.
 
 The test defaults to `http://localhost:3100` and reads CCD at `http://localhost:4452/data`. If your CFTLib stack exposes CCD on a different port, set `CFTLIB_CCD_URL` to its Data Store base URL, including `/data`. Set `DIVSEARCH_LOCAL_STORE_PATH` on the test command if the frontend uses a different directory. Set `DIVSEARCH_REDIS_URL` to the same loopback URL on the frontend and the test command when exercising Redis. Use `TEST_URL`, `DIVSEARCH_CASE_API_URL`, `DIVSEARCH_IDAM_ISSUER` and `DIVSEARCH_S2S_URL` to match any other loopback ports configured for the frontend. Signed reports retain step names and outcomes. Screenshots, traces, raw errors and browser logs are excluded.
 

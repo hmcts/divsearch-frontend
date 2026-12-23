@@ -33,8 +33,7 @@ const commands = [
   ['test:coverage', { ...isolated, DIVSEARCH_LOCAL_STORE_PATH: join(store, 'coverage') }],
   ['test:a11y', { ...isolated, DIVSEARCH_LOCAL_STORE_PATH: join(store, 'pa11y') }],
   ['test:smoke', { ...process.env, TEST_URL: process.env.PW_CFTLIB_URL || process.env.TEST_URL }],
-  ['test:e2e:public:built', isolated],
-  ['test:e2e:signed', process.env],
+  ['test:e2e', process.env],
 ];
 
 try {

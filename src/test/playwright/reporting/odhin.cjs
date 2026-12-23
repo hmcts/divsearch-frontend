@@ -1,5 +1,5 @@
 const { readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { join } = require('node:path');
+const { join, resolve } = require('node:path');
 const { parse } = require('node-html-parser');
 const { default: Odhin } = require('odhin-reports-playwright');
 const { applyPresentation } = require('./exui/enhance.cjs');
@@ -7,6 +7,18 @@ const { applyPresentation } = require('./exui/enhance.cjs');
 const safeError = { message: 'Signed journey failed. See the marked step for the failed operation.' };
 const failureStatuses = new Set(['failed', 'timedOut', 'interrupted']);
 const statuses = ['passed', 'failed', 'timedOut', 'skipped', 'interrupted'];
+const publicFeature = 'Eligibility';
+const signedFeature = 'Signed CCD journey';
+const publicSpec = resolve(__dirname, '../e2e/eligibility.spec.mts');
+
+function featureRow(feature, tests, total) {
+  const duration = tests.reduce((sum, test) => sum + test.durationMs, 0) / 1000;
+  const statusCells = statuses
+    .map(status => `<td class="result-status-${status}">${tests.filter(test => test.status === status).length}</td>`)
+    .join('');
+  const share = Math.round((tests.length / total) * 100);
+  return `<tr><td>${feature}</td><td>${tests.length}</td><td>${duration.toFixed(1)} s</td>${statusCells}<td>${share}%</td></tr>`;
+}
 
 function namedSteps(steps) {
   return steps
@@ -23,8 +35,7 @@ function namedSteps(steps) {
 
 module.exports = class BrowserReport {
   constructor({ suite, output }) {
-    this.signed = suite === 'signed';
-    this.feature = this.signed ? 'Signed CCD journey' : 'Eligibility';
+    this.suite = suite;
     this.output = output;
     this.file = join(output, 'playwright-odhin.html');
     this.summary = join(output, 'run.json');
@@ -38,12 +49,13 @@ module.exports = class BrowserReport {
     if (!this.expected) return;
 
     // The upstream constructor clears the output directory. Only create it for an actual run.
+    const titles = { all: 'End-to-end', public: publicFeature, signed: signedFeature };
     this.reporter = new Odhin({
       outputFolder: this.output,
       indexFilename: 'playwright-odhin.html',
-      title: `DA Search · ${this.feature}`,
+      title: `DA Search · ${titles[this.suite]}`,
       project: 'Decree Absolute',
-      testEnvironment: this.signed ? 'Local CFTLib' : 'Chromium',
+      testEnvironment: this.suite === 'public' ? 'Chromium' : 'Local CFTLib',
       testFolder: 'src/test/playwright/e2e',
       startServer: false,
       embedAssets: true,
@@ -57,8 +69,10 @@ module.exports = class BrowserReport {
   }
 
   onTestEnd(test, result) {
+    // The combined report only publishes browser attachments from the eligibility spec.
+    const isPublic = this.suite === 'public' || (this.suite === 'all' && test.location.file === publicSpec);
     this.results.push({
-      feature: this.feature,
+      feature: isPublic ? publicFeature : signedFeature,
       target: `#${test.id}-${result.retry}`,
       status: result.status,
       durationMs: result.duration,
@@ -68,13 +82,13 @@ module.exports = class BrowserReport {
       tags: test.tags,
     });
     const attachments =
-      !this.signed && failureStatuses.has(result.status)
+      isPublic && failureStatuses.has(result.status)
         ? result.attachments.filter(item => item.name === 'screenshot' && item.contentType === 'image/png' && item.path)
         : [];
     return this.reporter.onTestEnd(test, {
       ...result,
-      errors: this.signed ? result.errors.map(() => safeError) : result.errors,
-      steps: this.signed ? namedSteps(result.steps) : result.steps,
+      errors: isPublic ? result.errors : result.errors.map(() => safeError),
+      steps: isPublic ? result.steps : namedSteps(result.steps),
       stdout: [],
       stderr: [],
       attachments,
@@ -82,7 +96,7 @@ module.exports = class BrowserReport {
   }
 
   printsToStdio() {
-    return this.signed;
+    return this.suite !== 'public';
   }
 
   onError() {
@@ -107,7 +121,11 @@ module.exports = class BrowserReport {
       }
       const dashboard = root.querySelector('#TabDashboard');
       if (!dashboard) throw new Error('Odhín dashboard missing');
-      const duration = this.results.reduce((total, item) => total + item.durationMs, 0) / 1000;
+      const summaries = [publicFeature, signedFeature]
+        .map(feature => ({ feature, tests: this.results.filter(item => item.feature === feature) }))
+        .filter(({ tests }) => tests.length > 0)
+        .map(({ feature, tests }) => featureRow(feature, tests, this.results.length))
+        .join('');
       const headers = [
         'Feature',
         'Tests',
@@ -125,9 +143,7 @@ module.exports = class BrowserReport {
         <h2 class="info-box-header">Feature Overview</h2>
         <div class="table-responsive"><table class="table table-sm mb-0">
           <thead><tr>${headers.map(header => `<th>${header}</th>`).join('')}</tr></thead>
-          <tbody><tr><td>${this.feature}</td><td>${rows.length}</td><td>${duration.toFixed(1)} s</td>
-          ${statuses.map(status => `<td class="result-status-${status}">${this.results.filter(item => item.status === status).length}</td>`).join('')}
-          <td>100%</td></tr></tbody>
+          <tbody>${summaries}</tbody>
         </table></div></section>`
       );
       applyPresentation(root, this.results);
@@ -142,7 +158,7 @@ module.exports = class BrowserReport {
       rmSync(this.file, { force: true });
       rmSync(this.summary, { force: true });
       process.stderr.write(
-        `Odhín generation failed: ${this.signed ? 'check result and dashboard structure' : error.message}\n`
+        `Odhín generation failed: ${this.suite === 'public' ? error.message : 'check result and dashboard structure'}\n`
       );
       return { status: 'failed' };
     }
