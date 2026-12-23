@@ -22,7 +22,7 @@ Install Playwright and Chromium once with `yarn test:e2e:setup`. On a clean Linu
 `yarn --cwd src/test/playwright exec playwright install --with-deps chromium`.
 
 - `yarn test:e2e:public` builds and tests the compiled frontend in a temporary loopback instance. The Odhín dashboard links **Eligibility** to the test, its steps and any failure screenshot.
-- `TEST_URL=http://localhost:3100 yarn test:functional` checks an already running frontend. CNP Jenkins collects the Odhín report and JUnit result from `functional-output`. The self-signed certificate is accepted for a loopback HTTPS target only. Add `--list` to list tests without replacing reports.
+- `TEST_URL=http://localhost:3100 yarn test:functional` checks an already running frontend. On Jenkins, Playwright configures three workers and can run public tests in the same file concurrently. The current public suite has one eligibility scenario. CNP Jenkins collects the Odhín report and JUnit result from `functional-output`. The self-signed certificate is accepted for a loopback HTTPS target only. Add `--list` to list tests without replacing reports.
 - `yarn test:e2e` runs all three browser scenarios in one Playwright execution. Start the compiled frontend from this checkout and the local CFTLib stack first. Set `TEST_URL` if the frontend is on a port other than `3100`. An existing `PW_CFTLIB_URL` takes precedence for both journeys. Open `test-results/odhin-e2e/playwright-odhin.html` for the **Eligibility** and **Signed CCD journey** breakdowns.
 - `yarn test:parallel` runs that browser suite concurrently with Jest coverage, Pa11y and HTTP smoke after building. Each signed worker provisions its own citizens by default.
 

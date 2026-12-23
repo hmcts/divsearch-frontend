@@ -39,12 +39,12 @@ function reportBranch(fallback) {
   }
 }
 
-function runInfo(baseURL, workers) {
+function runInfo(baseURL, workers, jenkins) {
   const url = new URL(baseURL ?? `http://127.0.0.1:${process.env.DA_BROWSER_PORT}`);
   const host = url.hostname;
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
   const target = local ? 'local' : (/\.(preview|aat|ithc|demo|perftest)\./.exec(host)?.[1] ?? host);
-  const ci = process.env.CI === 'true' || process.env.CI === '1' || Boolean(process.env.JENKINS_URL);
+  const ci = process.env.CI === 'true' || process.env.CI === '1' || jenkins;
   const context = ci ? 'ci' : 'local-run';
   const ram = Math.round((totalmem() / 1024 ** 3) * 10) / 10;
   return {
@@ -130,10 +130,11 @@ function namedSteps(steps) {
 module.exports = class BrowserReport {
   results = [];
 
-  constructor({ suite, output, baseURL }) {
+  constructor({ suite, output, baseURL, jenkins }) {
     this.suite = suite;
     this.output = output;
     this.baseURL = baseURL;
+    this.jenkins = jenkins;
     this.file = join(output, 'playwright-odhin.html');
     this.summary = join(output, 'run.json');
   }
@@ -218,7 +219,7 @@ module.exports = class BrowserReport {
       const dashboard = root.querySelector('#TabDashboard');
       if (!dashboard) throw new Error('Odhín dashboard missing');
       const runInfoRows = dashboard.querySelectorAll('.testcase-run-info-table tr');
-      for (const [label, value] of Object.entries(runInfo(this.baseURL, this.workers))) {
+      for (const [label, value] of Object.entries(runInfo(this.baseURL, this.workers, this.jenkins))) {
         const cell = runInfoRows
           .find(row => row.querySelector('th')?.textContent.trim() === label)
           ?.querySelector('td');

@@ -16,13 +16,18 @@ const targetUrl = baseURL ? URL.parse(baseURL) : undefined;
 if (baseURL && !targetUrl) throw new Error('The browser target must be an absolute URL');
 const localHttps = targetUrl?.protocol === 'https:' && ['localhost', '127.0.0.1', '[::1]'].includes(targetUrl.hostname);
 const listing = process.argv.includes('--list');
+const jenkins = Boolean(process.env.JENKINS_URL || process.env.BUILD_TAG?.startsWith('jenkins-'));
+const parallelJenkinsPublic = publicOnly && jenkins;
 const parallelSigned = !publicOnly && dynamicCftlibCitizens(process.env.DA_CFTLIB_DYNAMIC_CITIZENS, true);
+const publicWorkers = parallelJenkinsPublic ? 3 : 1;
 const signedWorkers = parallelSigned ? 2 : 1;
 const root = resolve(import.meta.dirname, '../../..');
 const reportFolder = suite === 'all' ? 'odhin-e2e' : `odhin-${suite}-e2e`;
 const output = resolve(root, target ? 'functional-output' : 'test-results', reportFolder);
 
-const reporter: ReporterDescription[] = listing ? [['list']] : [['./reporting/odhin.cjs', { suite, output, baseURL }]];
+const reporter: ReporterDescription[] = listing
+  ? [['list']]
+  : [['./reporting/odhin.cjs', { suite, output, baseURL, jenkins }]];
 if (!listing && publicOnly)
   reporter.push(['list'], ['junit', { outputFile: resolve(output, '../public-e2e-result.xml') }]);
 
@@ -37,8 +42,8 @@ export default defineConfig({
   testMatch: testFiles[suite as keyof typeof testFiles],
   projects: [ProjectsConfig.chromium],
   expect: CommonConfig.recommended.expect,
-  fullyParallel: parallelSigned,
-  workers: (signedOnly ? 0 : 1) + (publicOnly ? 0 : signedWorkers),
+  fullyParallel: parallelJenkinsPublic || parallelSigned,
+  workers: (signedOnly ? 0 : publicWorkers) + (publicOnly ? 0 : signedWorkers),
   retries: 0,
   forbidOnly: true,
   timeout: 60_000,
