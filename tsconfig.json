@@ -22,5 +22,5 @@
       "routes/*": ["./src/main/routes/*"]
     }
   },
-  "exclude": ["**/*.test.ts", "**/codecept.conf.ts", "**/__mocks__/*", "reports/mutation"]
+  "exclude": ["**/*.test.ts", "**/codecept.conf.ts", "**/__mocks__/*", "reports/mutation", "src/test/playwright"]
 }

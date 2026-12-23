@@ -1,0 +1,13 @@
+{
+  "name": "divsearch-browser-tests",
+  "private": true,
+  "packageManager": "yarn@4.19.0",
+  "devDependencies": {
+    "@hmcts/playwright-common": "1.1.8",
+    "@playwright/test": "1.66.1",
+    "node-html-parser": "7.1.0",
+    "odhin-reports-playwright": "patch:odhin-reports-playwright@npm%3A1.1.8#~/.yarn/patches/odhin-reports-playwright-npm-1.1.8-a445ed88b7.patch",
+    "playwright": "1.66.1",
+    "playwright-core": "1.66.1"
+  }
+}
