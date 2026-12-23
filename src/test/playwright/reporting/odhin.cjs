@@ -25,11 +25,21 @@ module.exports = class BrowserReport {
   constructor({ suite, output }) {
     this.signed = suite === 'signed';
     this.feature = this.signed ? 'Signed CCD journey' : 'Eligibility';
+    this.output = output;
     this.file = join(output, 'playwright-odhin.html');
     this.summary = join(output, 'run.json');
     this.results = [];
+  }
+
+  onBegin(config, suite) {
+    this.expected = suite.allTests().length;
+    rmSync(this.file, { force: true });
+    rmSync(this.summary, { force: true });
+    if (!this.expected) return;
+
+    // The upstream constructor clears the output directory. Only create it for an actual run.
     this.reporter = new Odhin({
-      outputFolder: output,
+      outputFolder: this.output,
       indexFilename: 'playwright-odhin.html',
       title: `DA Search · ${this.feature}`,
       project: 'Decree Absolute',
@@ -43,13 +53,6 @@ module.exports = class BrowserReport {
       testOutput: false,
       testListColumns: ['PROJECT', 'FILE'],
     });
-  }
-
-  onBegin(config, suite) {
-    if (process.argv.includes('--list')) return;
-    this.expected = suite.allTests().length;
-    rmSync(this.file, { force: true });
-    rmSync(this.summary, { force: true });
     return this.reporter.onBegin(config, suite);
   }
 
@@ -87,9 +90,12 @@ module.exports = class BrowserReport {
   }
 
   async onEnd(result) {
-    if (process.argv.includes('--list')) return;
     try {
-      if (!this.expected || this.results.length !== this.expected) throw new Error('Incomplete browser result');
+      if (!this.expected) {
+        process.stderr.write('No browser tests ran. Check test selection and runner setup.\n');
+        return { status: 'failed' };
+      }
+      if (this.results.length !== this.expected) throw new Error('Incomplete browser result');
       await this.reporter.onEnd();
       const root = parse(readFileSync(this.file, 'utf8'));
       const rows = root.querySelectorAll('#test-list-table tbody tr');

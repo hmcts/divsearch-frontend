@@ -27,7 +27,7 @@
     "test:e2e:public": "yarn build:prod && yarn build:server && yarn copy:server-assets && yarn test:e2e:public:built",
     "test:e2e:public:built": "TEST_URL= DA_BROWSER_SUITE=public yarn --cwd src/test/playwright exec playwright test",
     "test:e2e:signed": "DEBUG= PWDEBUG= DA_BROWSER_SUITE=signed yarn --cwd src/test/playwright exec playwright test",
-    "test:functional": "rm -f functional-output/public-e2e-result.xml functional-output/odhin-public-e2e/playwright-odhin.html functional-output/odhin-public-e2e/run.json && yarn test:e2e:setup && TEST_URL=${TEST_URL:-http://localhost:3100} DA_BROWSER_SUITE=public yarn --cwd src/test/playwright exec playwright test",
+    "test:functional": "node src/test/playwright/run-functional.mjs",
     "test:cftlib": "yarn test:e2e:signed",
     "check:docs": "node scripts/check-docs.mjs",
     "cichecks": "yarn install --immutable && yarn check:docs && yarn build:prod && yarn lint && yarn test:coverage && yarn test:a11y",

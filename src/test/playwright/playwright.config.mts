@@ -6,14 +6,18 @@ import { defineConfig, type ReporterDescription } from '@playwright/test';
 import { dynamicCftlibCitizens } from './cftlib/citizens.mjs';
 
 const signed = process.env.DA_BROWSER_SUITE === 'signed';
-const target = process.env.TEST_URL;
+const target = signed ? undefined : process.env.TEST_URL;
+const targetUrl = target ? new URL(target) : undefined;
+const localHttps = targetUrl?.protocol === 'https:' && ['localhost', '127.0.0.1', '[::1]'].includes(targetUrl.hostname);
+const listing = process.argv.includes('--list');
 const parallelSigned = signed && dynamicCftlibCitizens(process.env.DA_CFTLIB_DYNAMIC_CITIZENS, true);
 const suite = signed ? 'signed' : 'public';
 const root = resolve(import.meta.dirname, '../../..');
 const output = resolve(root, target && !signed ? 'functional-output' : 'test-results', `odhin-${suite}-e2e`);
 
-const reporter: ReporterDescription[] = [['./reporting/odhin.cjs', { suite, output }]];
-if (!signed) reporter.push(['list'], ['junit', { outputFile: resolve(output, '../public-e2e-result.xml') }]);
+const reporter: ReporterDescription[] = listing ? [['list']] : [['./reporting/odhin.cjs', { suite, output }]];
+if (!listing && !signed)
+  reporter.push(['list'], ['junit', { outputFile: resolve(output, '../public-e2e-result.xml') }]);
 
 export default defineConfig({
   testDir: './e2e',
@@ -31,9 +35,10 @@ export default defineConfig({
     trace: 'off',
     video: 'off',
     acceptDownloads: signed,
+    ignoreHTTPSErrors: localHttps,
     headless: process.env.TEST_HEADLESS !== 'false',
   },
-  outputDir: resolve(root, 'test-results', suite),
+  outputDir: resolve(root, 'test-results', target ? 'functional' : suite),
   reporter,
   webServer:
     !signed && !target
