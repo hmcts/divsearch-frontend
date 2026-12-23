@@ -5,8 +5,8 @@
   "devDependencies": {
     "@hmcts/playwright-common": "1.1.8",
     "@playwright/test": "1.66.1",
-    "node-html-parser": "7.1.0",
-    "odhin-reports-playwright": "patch:odhin-reports-playwright@npm%3A1.1.8#~/.yarn/patches/odhin-reports-playwright-npm-1.1.8-a445ed88b7.patch",
+    "node-html-parser": "9.0.22",
+    "odhin-reports-playwright": "patch:odhin-reports-playwright@file%3A./reporting/vendor/odhin-reports-playwright-1.1.8.tgz%3A%3Alocator%3Ddivsearch-browser-tests%2540workspace%253A.#~/.yarn/patches/odhin-reports-playwright-npm-1.1.8-a445ed88b7.patch",
     "playwright": "1.66.1",
     "playwright-core": "1.66.1"
   }
