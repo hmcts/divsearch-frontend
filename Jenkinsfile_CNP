@@ -14,4 +14,37 @@ withPipeline(type, product, component) {
     yarnBuilder.yarn('rebuild puppeteer')
     yarnBuilder.yarn('build:prod')
   }
+
+  ['preview', 'aat'].each { environment ->
+    afterAlways("functionalTest:${environment}") {
+      catchError(
+        buildResult: 'UNSTABLE',
+        stageResult: 'UNSTABLE',
+        catchInterruptions: false,
+        message: 'Odhín report publishing failed'
+      ) {
+        def reportDir = 'functional-output/odhin-public-e2e'
+        def reportFile = 'playwright-odhin.html'
+        if (!fileExists("${reportDir}/${reportFile}")) {
+          writeFile file: "${reportDir}/${reportFile}", text: '''<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Playwright E2E report unavailable</title>
+<h1>Playwright E2E report unavailable</h1>
+<p>The functional test stage did not produce an Odhín report. Check the stage console for details.</p>
+</html>
+'''
+        }
+        publishHTML([
+          allowMissing         : true,
+          alwaysLinkToLastBuild: true,
+          keepAll              : true,
+          reportDir            : reportDir,
+          reportFiles          : reportFile,
+          reportName           : "${environment.toUpperCase()} Playwright E2E",
+          includes             : reportFile
+        ])
+      }
+    }
+  }
 }
