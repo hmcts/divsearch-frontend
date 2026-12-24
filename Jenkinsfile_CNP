@@ -8,6 +8,37 @@ def component = "frontend"
 
 def yarnBuilder = new uk.gov.hmcts.contino.YarnBuilder(this)
 
+def publishPlaywrightReport = { String reportName, String reportDir ->
+  catchError(
+    buildResult: 'UNSTABLE',
+    stageResult: 'UNSTABLE',
+    catchInterruptions: false,
+    message: "${reportName} report publishing failed"
+  ) {
+    def reportFile = 'playwright-odhin.html'
+    if (!fileExists("${reportDir}/${reportFile}")) {
+      sh label: 'Prepare Odhín report directory', script: "mkdir -p '${reportDir}'"
+      writeFile file: "${reportDir}/${reportFile}", text: """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>${reportName} report unavailable</title>
+<h1>${reportName} report unavailable</h1>
+<p>The test command did not produce an Odhín report. Check the functional test console for details.</p>
+</html>
+"""
+    }
+    publishHTML([
+      allowMissing         : false,
+      alwaysLinkToLastBuild: true,
+      keepAll              : true,
+      reportDir            : reportDir,
+      reportFiles          : reportFile,
+      reportName           : reportName,
+      includes             : reportFile
+    ])
+  }
+}
+
 withPipeline(type, product, component) {
   afterSuccess('build') {
     yarnBuilder.yarn('check:docs')
@@ -16,35 +47,18 @@ withPipeline(type, product, component) {
   }
 
   ['preview', 'aat'].each { environment ->
+    before("functionalTest:${environment}") {
+      sh label: 'Clear previous Playwright reports', script: '''rm -f -- \\
+  functional-output/public-e2e-result.xml \\
+  functional-output/odhin-public-e2e/playwright-odhin.html \\
+  functional-output/odhin-public-e2e/run.json \\
+  test-results/odhin-integration/playwright-odhin.html \\
+  test-results/odhin-integration/run.json'''
+    }
     afterAlways("functionalTest:${environment}") {
-      catchError(
-        buildResult: 'UNSTABLE',
-        stageResult: 'UNSTABLE',
-        catchInterruptions: false,
-        message: 'Odhín report publishing failed'
-      ) {
-        def reportDir = 'functional-output/odhin-public-e2e'
-        def reportFile = 'playwright-odhin.html'
-        if (!fileExists("${reportDir}/${reportFile}")) {
-          writeFile file: "${reportDir}/${reportFile}", text: '''<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<title>Playwright E2E report unavailable</title>
-<h1>Playwright E2E report unavailable</h1>
-<p>The functional test stage did not produce an Odhín report. Check the stage console for details.</p>
-</html>
-'''
-        }
-        publishHTML([
-          allowMissing         : true,
-          alwaysLinkToLastBuild: true,
-          keepAll              : true,
-          reportDir            : reportDir,
-          reportFiles          : reportFile,
-          reportName           : "${environment.toUpperCase()} Playwright E2E",
-          includes             : reportFile
-        ])
-      }
+      def reportPrefix = environment.toUpperCase()
+      publishPlaywrightReport("${reportPrefix} Playwright E2E", 'functional-output/odhin-public-e2e')
+      publishPlaywrightReport("${reportPrefix} Playwright Integration Tests", 'test-results/odhin-integration')
     }
   }
 }

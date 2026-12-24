@@ -33,6 +33,8 @@ Install the Playwright test workspace with `YARN_ENABLE_SCRIPTS=false yarn --cwd
 
 Open `test-results/odhin-integration/playwright-odhin.html` and choose **View steps**. Expand a downstream call to see its method, loopback URL, status and synthetic request and response bodies. Service credentials and unexpected inputs are redacted. Each run clears the previous integration report before building. Use `yarn test:integration --list` to list cases and keep the existing report.
 
+On Jenkins Preview and AAT, the functional stage runs integration on three workers alongside public E2E. The build page links to **Playwright Integration Tests** and **Playwright E2E** separately, with the environment in each link name. Both links are published after the suites finish, including when a test fails. If setup fails before Playwright generates a report, the link points to an explanation.
+
 ## Changed-line coverage
 
 Aim for at least 90% coverage of executable application lines added or changed relative to the pull request's base branch. Use the Jest line coverage report to check those lines. Record the result and explain any shortfall in **How was it verified?**. Exercise the important outcomes of changed branches, including failure paths and access checks where relevant.
