@@ -19,7 +19,7 @@
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "test:mutation": "yarn build:prod && stryker run",
     "test:routes": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPatterns src/test/routes",
-    "test:integration": "yarn build:prod && yarn --cwd src/test/playwright exec playwright test --config integration.config.mts",
+    "test:integration": "node src/test/playwright/run-integration.mjs",
     "test:a11y": "node --experimental-vm-modules node_modules/jest/bin/jest.js --detectOpenHandles -c jest.a11y.config.js --maxWorkers 15",
     "test:smoke": "NODE_TLS_REJECT_UNAUTHORIZED=0 node --experimental-vm-modules node_modules/jest/bin/jest.js -c jest.smoke.config.js",
     "test:e2e": "DEBUG= PWDEBUG= DA_BROWSER_SUITE=all yarn --cwd src/test/playwright exec playwright test",

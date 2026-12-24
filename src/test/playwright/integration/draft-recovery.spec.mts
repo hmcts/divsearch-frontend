@@ -9,12 +9,12 @@ import express from 'express';
 import { parse } from 'node-html-parser';
 import request from 'supertest';
 
-import { draftReference, draftStatus, finalOrderSource } from '../../helpers/draft-fixtures.js';
+import { draftReference, draftSearchId, draftStatus, finalOrderSource } from '../../helpers/draft-fixtures.js';
 import { field, idamLogin, signIn, submit } from '../../helpers/forms.js';
 
 const require = createRequire(import.meta.url);
 const draftPath = '/drafts/' + draftReference;
-const savedSearch = { searchId: 'fixture-search', outcome: 'MATCHED' as const, sourceCase: finalOrderSource };
+const savedSearch = { searchId: draftSearchId, outcome: 'MATCHED' as const, sourceCase: finalOrderSource };
 const matched = draftStatus({ latestSearch: savedSearch });
 const stub = express();
 const stubServer = createServer(stub);
@@ -40,7 +40,14 @@ stub.use((request, response, next) => {
 });
 stub.get('/drafts/active', (_request, response) => {
   if (activeStatus === 200) response.json(matched);
-  else response.sendStatus(activeStatus);
+  else if (activeStatus === 503) {
+    response.status(503).type('application/problem+json').json({
+      status: 503,
+      title: 'Service Unavailable',
+      detail: 'Active request lookup is temporarily unavailable',
+      code: 'ACTIVE_DRAFT_LOOKUP_UNAVAILABLE',
+    });
+  } else response.sendStatus(204);
 });
 stub.get(draftPath, (_request, response) => {
   response.json(matched);
@@ -50,7 +57,12 @@ stub.post('/drafts', (_request, response) => {
 });
 stub.post(draftPath + '/case-searches', (request, response) => {
   const { reference, searchId } = request.body ?? {};
-  if (reference !== finalOrderSource.reference || typeof searchId !== 'string' || !searchId) {
+  // Match CaseSearch.isValidSearchId in the Case API.
+  if (
+    reference !== finalOrderSource.reference ||
+    typeof searchId !== 'string' ||
+    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(searchId)
+  ) {
     response.sendStatus(400);
     return;
   }
@@ -150,9 +162,11 @@ test('503 keeps recovery retryable and blocks replacement', async () => {
     expect(calls).toEqual(['GET /drafts/active']);
     return retry!.getAttribute('href')!;
   });
-  await test.step('Retry recovery successfully while keeping draft creation untouched', async () => {
+  await test.step('Retry and open the lookup form in the same session without creating a draft', async () => {
     activeStatus = 204;
     await agent.get(retryHref).expect(303).expect('Location', '/case-reference');
+    const lookup = await agent.get('/case-reference').expect(200);
+    expect(parse(lookup.text).querySelector('form input[name="reference"]')).not.toBeNull();
     expect(calls).toEqual(['GET /drafts/active', 'GET /drafts/active']);
   });
 });
