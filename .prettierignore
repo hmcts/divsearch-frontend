@@ -10,3 +10,7 @@ coverage/
 smoke-output/
 functional-output/
 reports/mutation/
+
+test-results/
+src/test/playwright/.yarn/
+src/test/playwright/reporting/presentation/

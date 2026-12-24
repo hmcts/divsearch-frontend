@@ -20,6 +20,7 @@ primitives:
       - src/main/views/journey/signpost.njk
     tests:
       - src/test/routes/journey.ts
+      - src/test/playwright/e2e/eligibility.spec.mts
     docs:
       - docs/architecture.md
       - docs/testing.md
@@ -54,7 +55,7 @@ primitives:
       - src/test/unit/idam.ts
       - src/test/unit/drafts.ts
       - src/test/routes/journey.ts
-      - src/test/cftlib/features/signed-in-journey.feature
+      - src/test/playwright/e2e/signed.spec.mts
     docs:
       - docs/architecture.md
       - docs/testing.md
@@ -71,7 +72,7 @@ primitives:
     tests:
       - src/test/unit/draft-recovery.ts
       - src/test/routes/journey.ts
-      - src/test/cftlib/features/signed-in-journey.feature
+      - src/test/playwright/e2e/signed.spec.mts
     docs:
       - docs/architecture.md
       - docs/testing.md
@@ -89,7 +90,7 @@ primitives:
       - src/main/modules/drafts.ts
     tests:
       - src/test/routes/journey.ts
-      - src/test/cftlib/features/signed-in-journey.feature
+      - src/test/playwright/e2e/signed.spec.mts
     docs:
       - docs/architecture.md
       - docs/testing.md
@@ -106,7 +107,7 @@ primitives:
       - src/main/journey/downloads
     tests:
       - src/test/routes/journey.ts
-      - src/test/cftlib/features/signed-in-journey.feature
+      - src/test/playwright/e2e/signed.spec.mts
     docs:
       - docs/architecture.md
       - docs/testing.md
@@ -123,7 +124,7 @@ primitives:
       - src/main/views/journey/page.njk
     tests:
       - src/test/routes/home.ts
-      - src/test/functional/features/start-page.feature
+      - src/test/playwright/e2e/eligibility.spec.mts
       - src/test/a11y/a11y.ts
     docs:
       - docs/contributing/changing-a-screen.md

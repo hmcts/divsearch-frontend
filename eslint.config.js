@@ -17,7 +17,6 @@ module.exports = defineConfig([
     'src/main/public/**',
     'src/main/types/**',
     'src/main/views/govuk/**',
-    'src/test/config.ts',
     '**/*.js',
     '.pnp.*',
     '.yarn/**',

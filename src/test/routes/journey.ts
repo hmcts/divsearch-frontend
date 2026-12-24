@@ -413,6 +413,31 @@ describe('Prototype copy request', () => {
     expect(guidance.text).toContain('Find out which court or service centre to apply to');
   });
 
+  test('keeps prior eligibility answers and clears later ones when a citizen corrects an answer', async () => {
+    const agent = newBrowser();
+    await reachAccount(agent);
+
+    const change = await submit(agent, '/can-pay-online', { answer: 'no' });
+    expect(change.headers.location).toBe('/other-ways-to-apply?from=%2Fcan-pay-online');
+    const guidance = await agent.get(change.headers.location).expect(200);
+    expect(guidance.text).toContain('href="/can-pay-online" class="govuk-back-link"');
+
+    const payment = await agent.get('/can-pay-online').expect(200);
+    expect(payment.text).toMatch(/value="no"[^>]*\schecked\b/);
+    const corrected = await submit(agent, '/can-pay-online', { answer: 'yes' });
+    expect(corrected.headers.location).toBe('/finalised-after-2015');
+    const finalised = await agent.get('/finalised-after-2015').expect(200);
+    expect(finalised.text).not.toMatch(/value="(?:yes|no)"[^>]*\schecked\b/);
+  });
+
+  test('a signed-in citizen without a completed request reaches the account page from eligibility', async () => {
+    const agent = newBrowser();
+    await reachLookup(agent);
+
+    const finalised = await submit(agent, '/finalised-after-2015', { answer: 'yes' });
+    expect(finalised.headers.location).toBe('/sign-in-or-create');
+  });
+
   test('creates before the first miss, records searches on one draft and requires its latest match', async () => {
     const agent = newBrowser();
     await reachLookup(agent);
@@ -1097,8 +1122,10 @@ describe('Prototype copy request', () => {
     const eligibility = await agent.get('/case-number').expect(200);
     expect(eligibility.text).not.toContain(' checked');
     await agent.get('/can-pay-online').expect(303).expect('Location', '/case-number');
-    await submit(agent, '/case-number', { answer: 'yes' });
-    await submit(agent, '/can-pay-online', { answer: 'yes' });
+    const caseNumber = await submit(agent, '/case-number', { answer: 'yes' });
+    expect(caseNumber.headers.location).toBe('/can-pay-online');
+    const canPayOnline = await submit(agent, '/can-pay-online', { answer: 'yes' });
+    expect(canPayOnline.headers.location).toBe('/finalised-after-2015');
     const finalEligibility = await submit(agent, '/finalised-after-2015', { answer: 'yes' });
     expect(finalEligibility.headers.location).toBe('/resume-request');
     jest.mocked(drafts.getActiveDraft).mockResolvedValueOnce(draft);
