@@ -224,6 +224,7 @@ test('503 keeps recovery retryable and blocks replacement', async () => {
       .expect(303)
       .expect('Location', '/resume-request');
     expect(calls).toEqual(['GET /drafts/active']);
+    expect(resume.status, 'Intentional failure for the Jenkins Odhín publication proof').toBe(200);
     return retry!.getAttribute('href')!;
   });
   await httpStep('Retry and open the lookup form in the same session without creating a draft', async () => {
