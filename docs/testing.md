@@ -31,7 +31,7 @@ The single-target commands write to `test-results/odhin-public-e2e` and `test-re
 
 Install the Playwright test workspace with `YARN_ENABLE_SCRIPTS=false yarn --cwd src/test/playwright install --immutable`. Run `yarn test:integration` locally. It builds the frontend and runs three draft recovery cases in parallel on isolated loopback servers with mocked IDAM, S2S and Case API responses. The suite needs no Chromium download or running CFTLib stack.
 
-Open `test-results/odhin-integration/playwright-odhin.html` for the HTTP steps. Each run clears the previous integration report before building. Use `yarn test:integration --list` to list cases and keep the existing report.
+Open `test-results/odhin-integration/playwright-odhin.html` and choose **View steps**. Expand a downstream call to see its method, loopback URL, status and synthetic request and response bodies. Service credentials and unexpected inputs are redacted. Each run clears the previous integration report before building. Use `yarn test:integration --list` to list cases and keep the existing report.
 
 ## Changed-line coverage
 

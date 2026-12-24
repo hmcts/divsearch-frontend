@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 
 import { expect, test } from '@playwright/test';
-import express from 'express';
+import express, { type Request } from 'express';
 import { parse } from 'node-html-parser';
 import request from 'supertest';
 
@@ -14,16 +14,73 @@ import { field, idamLogin, signIn, submit } from '../../helpers/forms.js';
 
 const require = createRequire(import.meta.url);
 const draftPath = '/drafts/' + draftReference;
+const searchPath = draftPath + '/case-searches';
+const stubPaths = new Set(['/lease', '/drafts', '/drafts/active', draftPath, searchPath]);
 const savedSearch = { searchId: draftSearchId, outcome: 'MATCHED' as const, sourceCase: finalOrderSource };
 const matched = draftStatus({ latestSearch: savedSearch });
 const stub = express();
 const stubServer = createServer(stub);
 const calls: string[] = [];
+const exchanges: { method: string; url: string; requestBody: unknown; status: number; responseBody: string | null }[] =
+  [];
 let appServer: Server | undefined;
 let agent: ReturnType<typeof request.agent>;
 let activeStatus: 200 | 204 | 503;
 
-stub.use(express.json());
+function isSearchId(value: unknown): value is string {
+  // Match CaseSearch.isValidSearchId in the Case API.
+  return typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+}
+
+function reportUrl(request: Request) {
+  const url = new URL(`http://127.0.0.1:${request.socket.localPort}`);
+  url.pathname = stubPaths.has(request.path) ? request.path : '/[redacted]';
+  for (const [name, value] of new URL(request.originalUrl, url).searchParams) {
+    if (name === 'excludeCancelledReference' && value === draftReference) url.searchParams.append(name, value);
+    else url.searchParams.set('redacted', '[redacted]');
+  }
+  return url.href;
+}
+
+function reportRequestBody(request: Request) {
+  if (!request.headers['transfer-encoding'] && !Number(request.headers['content-length'])) return null;
+  const body = request.body ?? {};
+  if (request.path === '/lease') {
+    return {
+      microservice: body.microservice === 'divsearch_frontend' ? body.microservice : '[redacted]',
+      oneTimePassword: '[redacted]',
+    };
+  }
+  if (request.path === searchPath) {
+    return {
+      reference: body.reference === finalOrderSource.reference ? body.reference : '[redacted]',
+      searchId: isSearchId(body.searchId) ? body.searchId : '[redacted]',
+    };
+  }
+  return '[redacted]';
+}
+
+stub.use(express.json(), (request, response, next) => {
+  const send = response.send.bind(response);
+  response.send = (body: unknown) => {
+    const sent = send(body);
+    const { path, method } = request;
+    let responseBody = null;
+    if (sent.statusCode !== 204 && sent.statusCode !== 304 && typeof body === 'string') {
+      if (path === '/lease') responseBody = '[redacted service token]';
+      else responseBody = stubPaths.has(path) ? body : '[redacted]';
+    }
+    exchanges.push({
+      method,
+      url: reportUrl(request),
+      requestBody: reportRequestBody(request),
+      status: sent.statusCode,
+      responseBody,
+    });
+    return sent;
+  };
+  next();
+});
 stub.post('/lease', (_request, response) => {
   response.send('fixture-service-token');
 });
@@ -55,19 +112,30 @@ stub.get(draftPath, (_request, response) => {
 stub.post('/drafts', (_request, response) => {
   response.status(201).json({ caseReference: draftReference });
 });
-stub.post(draftPath + '/case-searches', (request, response) => {
+stub.post(searchPath, (request, response) => {
   const { reference, searchId } = request.body ?? {};
-  // Match CaseSearch.isValidSearchId in the Case API.
-  if (
-    reference !== finalOrderSource.reference ||
-    typeof searchId !== 'string' ||
-    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(searchId)
-  ) {
+  if (reference !== finalOrderSource.reference || !isSearchId(searchId)) {
     response.sendStatus(400);
     return;
   }
   response.json(draftStatus({ latestSearch: { ...savedSearch, searchId } }));
 });
+
+async function httpStep<T>(title: string, run: () => Promise<T>): Promise<T> {
+  return test.step(title, async step => {
+    const first = exchanges.length;
+    try {
+      return await run();
+    } finally {
+      if (exchanges.length > first) {
+        await step.attach('draft-recovery-http', {
+          contentType: 'application/json',
+          body: JSON.stringify(exchanges.slice(first)),
+        });
+      }
+    }
+  });
+}
 
 async function start(server: Server) {
   await once(server.listen(0, '127.0.0.1'), 'listening');
@@ -112,13 +180,14 @@ test.beforeAll(async () => {
 test.afterAll(() => Promise.all([close(appServer), close(stubServer)]));
 test.beforeEach(async () => {
   calls.length = 0;
+  exchanges.length = 0;
   agent = request.agent(appServer!);
   await test.step('Sign in as a synthetic requester through the frontend session routes', () => signIn(agent));
 });
 
 test('200 active draft resumes the saved match', async () => {
   activeStatus = 200;
-  await test.step('GET /drafts/active returns 200 and recovery opens the saved match', async () => {
+  await httpStep('GET /drafts/active returns 200 and recovery opens the saved match', async () => {
     await agent.get('/resume-request').expect(303).expect('Location', '/check-your-answers');
     const review = await agent.get('/check-your-answers').expect(200);
     expect(review.text.includes('Morgan Ellis and Robin Ellis')).toBe(true);
@@ -128,27 +197,22 @@ test('200 active draft resumes the saved match', async () => {
 
 test('204 opens case lookup and creates only after a valid search', async () => {
   activeStatus = 204;
-  await test.step('GET /drafts/active returns 204 and recovery opens case lookup', async () => {
+  await httpStep('GET /drafts/active returns 204 and recovery opens case lookup', async () => {
     await agent.get('/resume-request').expect(303).expect('Location', '/case-reference');
     expect(calls).toEqual(['GET /drafts/active']);
   });
-  await test.step('Reject an empty search before creating one draft for the valid search', async () => {
+  await httpStep('Reject an empty search before creating one draft for the valid search', async () => {
     await submit(agent, '/case-reference', { reference: '' }, 400);
     expect(calls).toEqual(['GET /drafts/active']);
     const search = await submit(agent, '/case-reference', { reference: finalOrderSource.reference });
     expect(search.headers.location).toBe('/check-your-answers');
-    expect(calls).toEqual([
-      'GET /drafts/active',
-      'GET /drafts/active',
-      'POST /drafts',
-      'POST ' + draftPath + '/case-searches',
-    ]);
+    expect(calls).toEqual(['GET /drafts/active', 'GET /drafts/active', 'POST /drafts', 'POST ' + searchPath]);
   });
 });
 
 test('503 keeps recovery retryable and blocks replacement', async () => {
   activeStatus = 503;
-  const retryHref = await test.step('GET /drafts/active returns 503 and recovery blocks a replacement', async () => {
+  const retryHref = await httpStep('GET /drafts/active returns 503 and recovery blocks a replacement', async () => {
     const resume = await agent.get('/resume-request').expect(503);
     expect(resume.text.includes('We could not check for an open request. Try again.')).toBe(true);
     const retry = parse(resume.text).querySelector('a.govuk-button[href="/resume-request"]');
@@ -162,7 +226,7 @@ test('503 keeps recovery retryable and blocks replacement', async () => {
     expect(calls).toEqual(['GET /drafts/active']);
     return retry!.getAttribute('href')!;
   });
-  await test.step('Retry and open the lookup form in the same session without creating a draft', async () => {
+  await httpStep('Retry and open the lookup form in the same session without creating a draft', async () => {
     activeStatus = 204;
     await agent.get(retryHref).expect(303).expect('Location', '/case-reference');
     const lookup = await agent.get('/case-reference').expect(200);
