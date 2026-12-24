@@ -24,9 +24,16 @@ Install Playwright and Chromium once with `yarn test:e2e:setup`. On a clean Linu
 - `yarn test:e2e:public` builds and tests the compiled frontend in a temporary loopback instance. The Odhín dashboard links **Eligibility** to the test, its steps and any failure screenshot.
 - `TEST_URL=http://localhost:3100 yarn test:functional` checks an already running frontend. On Jenkins, Playwright configures three workers and can run public tests in the same file concurrently. The current public suite has one eligibility scenario. CNP Jenkins collects the Odhín report and JUnit result from `functional-output`. The self-signed certificate is accepted for a loopback HTTPS target only. Add `--list` to list tests without replacing reports.
 - `yarn test:e2e` runs all three browser scenarios in one Playwright execution. Start the compiled frontend from this checkout and the local CFTLib stack first. Set `TEST_URL` if the frontend is on a port other than `3100`. An existing `PW_CFTLIB_URL` takes precedence for both journeys. Open `test-results/odhin-e2e/playwright-odhin.html` for the **Eligibility** and **Signed CCD journey** breakdowns.
-- `yarn test:parallel` runs that browser suite concurrently with Jest coverage, Pa11y and HTTP smoke after building. Each signed worker provisions its own citizens by default.
 
 The single-target commands write to `test-results/odhin-public-e2e` and `test-results/odhin-signed-e2e`. Set `TEST_HEADLESS=false` to show Chromium. Run one build and test matrix per checkout to keep report paths separate.
+
+### HTTP integration tests
+
+Install the Playwright test workspace with `YARN_ENABLE_SCRIPTS=false yarn --cwd src/test/playwright install --immutable`. Run `yarn test:integration` locally. It builds the frontend and runs three draft recovery cases in parallel on isolated loopback servers with mocked IDAM, S2S and Case API responses. The suite needs no Chromium download or running CFTLib stack.
+
+Open `test-results/odhin-integration/playwright-odhin.html` and choose **View steps**. Expand a downstream call to see its method, loopback URL, status and synthetic request and response bodies. Service credentials and unexpected inputs are redacted. Each run clears the previous integration report before building. Use `yarn test:integration --list` to list cases and keep the existing report.
+
+On Jenkins Preview and AAT, the functional stage runs integration on three workers alongside public E2E. The build page links to **Playwright Integration Tests** and **Playwright E2E** separately, with the environment in each link name. Both links are published after the suites finish, including when a test fails. If setup fails before Playwright generates a report, the link points to an explanation.
 
 ## Changed-line coverage
 

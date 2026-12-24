@@ -12,7 +12,10 @@ const failureStatuses = new Set(['failed', 'timedOut', 'interrupted']);
 const statuses = ['passed', 'failed', 'timedOut', 'skipped', 'interrupted'];
 const publicFeature = 'Eligibility';
 const signedFeature = 'Signed CCD journey';
+const integrationFeature = 'Draft recovery';
+const integrationError = { message: 'Draft recovery integration failed. See the marked HTTP step.' };
 const publicSpec = resolve(__dirname, '../e2e/eligibility.spec.mts');
+const recoverySpec = resolve(__dirname, '../integration/draft-recovery.spec.mts');
 
 function reportBranch(fallback) {
   const { PLAYWRIGHT_REPORT_BRANCH, CHANGE_BRANCH, GITHUB_HEAD_REF, GIT_BRANCH, BRANCH_NAME, GITHUB_REF_NAME } =
@@ -39,9 +42,9 @@ function reportBranch(fallback) {
   }
 }
 
-function runInfo(baseURL, workers, jenkins) {
-  const url = new URL(baseURL ?? `http://127.0.0.1:${process.env.DA_BROWSER_PORT}`);
-  const host = url.hostname;
+function runInfo(baseURL, workers, jenkins, integration) {
+  const url = integration ? undefined : new URL(baseURL ?? `http://127.0.0.1:${process.env.DA_BROWSER_PORT}`);
+  const host = url?.hostname ?? '127.0.0.1';
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
   const target = local ? 'local' : (/\.(preview|aat|ithc|demo|perftest)\./.exec(host)?.[1] ?? host);
   const ci = process.env.CI === 'true' || process.env.CI === '1' || jenkins;
@@ -49,7 +52,7 @@ function runInfo(baseURL, workers, jenkins) {
   const ram = Math.round((totalmem() / 1024 ** 3) * 10) / 10;
   return {
     Release: `${version} | branch=${reportBranch(ci ? 'unknown' : 'local')}`,
-    'Test Environment': `${target} | ${context} | url=${url.origin} | configured_workers=${workers} | agent_cpu_cores=${cpus().length} | agent_ram_gib=${ram}`,
+    'Test Environment': `${target} | ${context} | url=${url?.origin ?? 'worker-local loopback with stubs'} | configured_workers=${workers} | agent_cpu_cores=${cpus().length} | agent_ram_gib=${ram}`,
   };
 }
 
@@ -63,7 +66,7 @@ function featureRow(feature, tests, total) {
 }
 
 function featureOverview(results) {
-  const features = [publicFeature, signedFeature]
+  const features = [publicFeature, signedFeature, integrationFeature]
     .map(feature => ({ feature, tests: results.filter(item => item.feature === feature) }))
     .filter(({ tests }) => tests.length > 0);
   const largest = features.reduce((current, item) => (item.tests.length > current.tests.length ? item : current), {
@@ -114,21 +117,57 @@ function featureOverview(results) {
   </section>`;
 }
 
-function namedSteps(steps) {
+function namedSteps(steps, redactedError) {
   return steps
     .filter(step => step.category === 'test.step')
     .map(({ title, category, duration, error, steps }) => ({
       title,
       category,
       duration,
-      error: error ? safeError : undefined,
-      steps: namedSteps(steps),
+      error: error ? redactedError : undefined,
+      steps: namedSteps(steps, redactedError),
       attachments: [],
     }));
 }
 
+function formatResponseBody(body) {
+  if (body === null) return 'No body';
+  try {
+    return JSON.stringify(JSON.parse(body), null, 2);
+  } catch {
+    return body;
+  }
+}
+
+function httpExchangeDetails({ method, url, requestBody, status, responseBody }) {
+  const details = parse(
+    '<details class="http-exchange border rounded p-2 m-2"><summary></summary>' +
+      '<div class="http-body mt-2"><strong>Request body</strong><pre></pre></div>' +
+      '<div class="http-body mt-2"><strong>Response body</strong><pre></pre></div></details>'
+  ).firstChild;
+  details.querySelector('summary').textContent = `${method} ${url} → HTTP ${status}`;
+  const [request, response] = details.querySelectorAll('pre');
+  request.textContent = requestBody === null ? 'No body' : JSON.stringify(requestBody, null, 2);
+  response.textContent = formatResponseBody(responseBody);
+  return details;
+}
+
+function renderHttpExchanges(root, httpEvidence) {
+  for (const [id, attachments] of httpEvidence) {
+    for (const [index, attachment] of attachments.entries()) {
+      if (!attachment?.body) continue;
+      const step = root.getElementById(`${id}-${index}-accordionFlush`);
+      if (!step) throw new Error('Missing Odhín step for HTTP exchange');
+      for (const exchange of JSON.parse(attachment.body.toString('utf8'))) {
+        step.appendChild(httpExchangeDetails(exchange));
+      }
+    }
+  }
+}
+
 module.exports = class BrowserReport {
   results = [];
+  httpEvidence = new Map();
 
   constructor({ suite, output, baseURL, jenkins }) {
     this.suite = suite;
@@ -147,13 +186,13 @@ module.exports = class BrowserReport {
 
     this.workers = config.workers;
     // The upstream constructor clears the output directory. Only create it for an actual run.
-    const titles = { all: 'End-to-end', public: publicFeature, signed: signedFeature };
+    const titles = { all: 'End-to-end', public: publicFeature, signed: signedFeature, integration: 'HTTP integration' };
     this.reporter = new Odhin({
       outputFolder: this.output,
       indexFilename: 'playwright-odhin.html',
       title: `DA Search · ${titles[this.suite]}`,
       project: 'Decree Absolute',
-      testFolder: 'src/test/playwright/e2e',
+      testFolder: this.suite === 'integration' ? 'src/test/playwright/integration' : 'src/test/playwright/e2e',
       startServer: false,
       embedAssets: true,
       embedAttachments: true,
@@ -168,9 +207,25 @@ module.exports = class BrowserReport {
   onTestEnd(test, result) {
     // The combined report only publishes browser attachments from the eligibility spec.
     const isPublic = this.suite === 'public' || (this.suite === 'all' && test.location.file === publicSpec);
+    const integration = this.suite === 'integration';
+    const nonPublicFeature = integration ? integrationFeature : signedFeature;
+    const redactedError = integration ? integrationError : safeError;
+    const id = `${test.id}-${result.retry}`;
+    if (integration && test.location.file === recoverySpec) {
+      this.httpEvidence.set(
+        id,
+        result.steps
+          .filter(step => step.category === 'test.step')
+          .map(step =>
+            step.attachments.find(
+              item => item.name === 'draft-recovery-http' && item.contentType === 'application/json'
+            )
+          )
+      );
+    }
     this.results.push({
-      feature: isPublic ? publicFeature : signedFeature,
-      target: `#${test.id}-${result.retry}`,
+      feature: isPublic ? publicFeature : nonPublicFeature,
+      target: `#${id}`,
       status: result.status,
       durationMs: result.duration,
       startedAt: result.startTime.toISOString(),
@@ -184,8 +239,8 @@ module.exports = class BrowserReport {
         : [];
     return this.reporter.onTestEnd(test, {
       ...result,
-      errors: isPublic ? result.errors : result.errors.map(() => safeError),
-      steps: isPublic ? result.steps : namedSteps(result.steps),
+      errors: isPublic ? result.errors : result.errors.map(() => redactedError),
+      steps: isPublic ? result.steps : namedSteps(result.steps, redactedError),
       stdout: [],
       stderr: [],
       attachments,
@@ -193,7 +248,7 @@ module.exports = class BrowserReport {
   }
 
   printsToStdio() {
-    return this.suite !== 'public';
+    return this.suite !== 'public' && this.suite !== 'integration';
   }
 
   onError() {
@@ -203,10 +258,10 @@ module.exports = class BrowserReport {
   async onEnd(result) {
     try {
       if (!this.expected) {
-        process.stderr.write('No browser tests ran. Check test selection and runner setup.\n');
+        process.stderr.write('No Playwright tests ran. Check test selection and runner setup.\n');
         return { status: 'failed' };
       }
-      if (this.results.length !== this.expected) throw new Error('Incomplete browser result');
+      if (this.results.length !== this.expected) throw new Error('Incomplete Playwright result');
       await this.reporter.onEnd();
       const root = parse(readFileSync(this.file, 'utf8'));
       const rows = root.querySelectorAll('#test-list-table tbody tr');
@@ -219,7 +274,8 @@ module.exports = class BrowserReport {
       const dashboard = root.querySelector('#TabDashboard');
       if (!dashboard) throw new Error('Odhín dashboard missing');
       const runInfoRows = dashboard.querySelectorAll('.testcase-run-info-table tr');
-      for (const [label, value] of Object.entries(runInfo(this.baseURL, this.workers, this.jenkins))) {
+      const metadata = runInfo(this.baseURL, this.workers, this.jenkins, this.suite === 'integration');
+      for (const [label, value] of Object.entries(metadata)) {
         const cell = runInfoRows
           .find(row => row.querySelector('th')?.textContent.trim() === label)
           ?.querySelector('td');
@@ -234,6 +290,7 @@ module.exports = class BrowserReport {
       // Native Odhín still initialises the file chart after rendering.
       if (fileChart) dashboard.insertAdjacentHTML('beforeend', `<div hidden>${fileChart.outerHTML}</div>`);
       filesSummary.replaceWith(featureOverview(this.results));
+      renderHttpExchanges(root, this.httpEvidence);
       applyPresentation(root, this.results);
       if (!root.querySelector('#odhin-report-ui')) throw new Error('Odhín dashboard script missing');
       const incomplete = this.runnerError || this.results.some(item => item.status === 'skipped');

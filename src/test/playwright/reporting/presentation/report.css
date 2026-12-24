@@ -121,6 +121,19 @@ body#body-content {
 #body-content code * {
   font-family: ui-monospace, monospace;
 }
+#body-content .http-exchange > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#body-content .http-exchange .http-body > pre {
+  background: var(--report-soft);
+  color: var(--report-ink);
+  border-radius: 6px;
+  margin: 4px 0 0;
+  padding: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 #body-content .sticky-top {
   background: linear-gradient(115deg, #17223c, #292351 70%, #34336b);
   padding: 12px clamp(8px, 2vw, 32px) 0 !important;
