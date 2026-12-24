@@ -5,7 +5,7 @@ const { join, resolve } = require('node:path');
 const { parse } = require('node-html-parser');
 const { default: Odhin } = require('odhin-reports-playwright');
 const { version } = require('../../../../package.json');
-const { applyPresentation } = require('./exui/enhance.cjs');
+const { applyPresentation } = require('./presentation/enhance.cjs');
 
 const safeError = { message: 'Signed journey failed. See the marked step for the failed operation.' };
 const failureStatuses = new Set(['failed', 'timedOut', 'interrupted']);
@@ -235,7 +235,7 @@ module.exports = class BrowserReport {
       if (fileChart) dashboard.insertAdjacentHTML('beforeend', `<div hidden>${fileChart.outerHTML}</div>`);
       filesSummary.replaceWith(featureOverview(this.results));
       applyPresentation(root, this.results);
-      if (!root.querySelector('#webapp-report-ui')) throw new Error('EXUI presentation missing');
+      if (!root.querySelector('#odhin-report-ui')) throw new Error('Odhín dashboard script missing');
       const incomplete = this.runnerError || this.results.some(item => item.status === 'skipped');
       const status = incomplete ? 'failed' : result.status;
       writeFileSync(this.file, root.toString());

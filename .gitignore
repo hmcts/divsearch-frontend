@@ -49,4 +49,4 @@ reports/mutation/
 test-results/
 src/test/playwright/.yarn/*
 !src/test/playwright/.yarn/patches/
-!src/test/playwright/reporting/exui/report.css
+!src/test/playwright/reporting/presentation/report.css

@@ -25,7 +25,7 @@ function removePresentationArtifacts(root) {
 }
 
 function applyPresentation(root, metadata = []) {
-  root.querySelectorAll('#webapp-report-theme, #webapp-report-ui').forEach((node) => node.remove());
+  root.querySelectorAll('#odhin-report-theme, #odhin-report-ui').forEach((node) => node.remove());
   const table = root.querySelector('#test-list-table');
   if (table && metadata.length) {
     table.querySelectorAll('[data-report-metadata]').forEach((node) => node.remove());
@@ -60,7 +60,7 @@ function applyPresentation(root, metadata = []) {
     .querySelector('head')
     ?.insertAdjacentHTML(
       'beforeend',
-      `<style id="webapp-report-theme">${fs.readFileSync(path.join(__dirname, 'report.css'), 'utf8')}</style>`
+      `<style id="odhin-report-theme">${fs.readFileSync(path.join(__dirname, 'report.css'), 'utf8')}</style>`
     );
   let body = root.querySelector('body');
   if (!body) {
@@ -79,7 +79,7 @@ function applyPresentation(root, metadata = []) {
   }
   body?.insertAdjacentHTML(
     'beforeend',
-    `<script id="webapp-report-ui">${fs.readFileSync(path.join(__dirname, 'report.js'), 'utf8')}</script>`
+    `<script id="odhin-report-ui">${fs.readFileSync(path.join(__dirname, 'report.js'), 'utf8')}</script>`
   );
 }
 module.exports = { applyPresentation, removePresentationArtifacts };
